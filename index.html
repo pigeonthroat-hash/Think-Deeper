@@ -10699,6 +10699,7 @@ _activityTitle(name,args,done=false){
   else if(name==='check_code')label=done?'Checked code':'Checking code';
   else if(name==='self_check')label=done?'Self-checked':'Self-check';
   else if(name==='decision')label=done?'Decided (Decision 2)':'Decision 2';
+  else if(name==='plan'){const op=(args&&args.op)||'';label=op==='set'?(done?'Created task plan':'Creating task plan'):(op==='update'?(done?'Updated task plan':'Updating task plan'):(done?'Checked task plan':'Checking task plan'));}
   else if(name==='memory'){const op=(args&&args.op)||'';label=op==='save'?(done?'Saved to memory':'Saving to memory'):(op==='read'?(done?'Read memory':'Reading memory'):(done?'Checked memory':'Checking memory'));}
   else if(name==='ask_user')label=done?'Asked you':'Asking you';
   else if(name==='generate_image')label=done?'Generated image':'Generating image';
@@ -10719,6 +10720,7 @@ _activityIcon(name){
   if(name==='web_search'||name==='image_search'||name==='wikipedia_page'||name==='github_repo')return SVG.search||'';
   if(name==='check_code'||name==='self_check'||name==='decision')return SVG.check||'';
   if(name==='memory')return SVG.bulb||SVG.read||'';
+  if(name==='plan')return SVG.check||SVG.read||'';
   return SVG.code||'';
 }
 _detailForArgs(name,args){if(name==='remember')return (args&&args.query)||'';if(name==='run_python')return args.code||'';if(name==='write_file')return args.content||'';if(name==='self_check')return args.observation||'';if(name==='decision')return (args&&args.question)||'';return JSON.stringify(args,null,2)}
@@ -10734,6 +10736,7 @@ if(name==='delete_file')return{detail:'Deleted (archived)',delta:{added:0,remove
 if(name==='list_files'){const n=Array.isArray(result)?result.length:0;return{detail:`${n} entries`,full:JSON.stringify(result,null,2)}}
 if(name==='read_file'){const len=typeof result==='string'?result.length:0;return{detail:`${len} chars`,full:typeof result==='string'?result:JSON.stringify(result)}}
 if(name==='self_check')return{detail:result.passed?'Passed':'Needs work — '+(result.observation||''),full:result.observation};
+if(name==='plan'){const c=result.counts||{};const total=(result.tasks||[]).length;const detail=total?`Task plan: ${c.done||0}/${total} done`:'Updated task plan';return{detail,full:JSON.stringify(result,null,2)}}
 if(name==='memory'){return{detail:result.ok?(result.op==='save'?('Saved '+(result.path||'memory')):(result.op==='read'?('Read '+(result.path||'memory')):('Listed '+((result.files||[]).length)+' memories'))):(result.error||'Failed'),full:JSON.stringify(result,null,2)}}
 if(name==='decision'){const sum=result.summary||(result.ok?'Decided':'Failed');const full='QUESTION: '+(result.question||'')+'\n\nSUMMARY: '+sum+'\n\nDECISION 2 REQUEST:\n'+JSON.stringify(result.request||{},null,2)+'\n\nDECISION 2 RESPONSE:\n'+JSON.stringify(result.response||{},null,2);return{detail:sum.slice(0,220),full}}
 if(name==='web_search'){const n=(result.results||[]).length;const ov=result.overview?' · overview':'';const wk=result.wikipedia_structured?' · wiki page':'';return{detail:result.ok?`${n} results for "${result.query}"${ov}${wk}`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
@@ -14557,7 +14560,9 @@ else if(ev.type==='activity'){
     }
   }catch(e){}
   const id=uid();
-  const isNarration=/thinking|plan|deep/i.test(ev.name||'');
+  const _evName=String(ev.name||'').trim();
+  const _isPlanTool=/\b(created|creating|updated|updating|checked|checking|finished)?\s*task plan\b|^plan$|^finished plan$/i.test(_evName);
+  const isNarration=!_isPlanTool&&/^(?:thinking|thought|planning|planned|deep\s*think(?:ing)?|agent\s*thinking|reasoning)\b/i.test(_evName);
   const isSkill=/^Skill used:/i.test(String(ev.name||'')) || !!ev.skill;
   const isTaskTl=root.classList.contains('task-timeline');
   const step=document.createElement('div');step.className='tp-step'+(isSkill?' skill-chip':'')+(isTaskTl&&isNarration?' is-thought':'');step.dataset.id=id;
@@ -14585,6 +14590,7 @@ else if(ev.type==='activity'){
     else if(/writ/i.test(titleText))toolKey='write_file';
     else if(/read|list/i.test(titleText))toolKey='read_file';
     else if(/search/i.test(titleText))toolKey='web_search';
+    else if(/task plan|^plan$/i.test(titleText))toolKey='plan';
     else if(/check|decision/i.test(titleText))toolKey='decision';
     else if(/memory|\bmem\b/i.test(titleText))toolKey='memory';
     else if(/remember/i.test(titleText))toolKey='remember';
@@ -14601,9 +14607,9 @@ else if(ev.type==='activity'){
   if(ev.detail){
     const b=step.querySelector('.tp-step-body');
     let d=String(ev.detail);
-    if(/plan|think/i.test(ev.name||'')){
+    if(isNarration){
       const codeHot=(this.mode==='code'||this.app.mode==='code');
-      d=d.replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,(codeHot||/deep/i.test(ev.name||''))?8000:4000);
+      d=d.replace(/\{\s*"tasks"\s*:\s*\[[\s\S]*?"counts"\s*:\s*\{[^}]*\}\s*\}/g,'').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim().slice(0,(codeHot||/deep/i.test(ev.name||''))?8000:4000);
       b.textContent=d;
       try{if(this._renderMath)this._renderMath(b)}catch(e){}
     }else if(/python/i.test(titleText)){
@@ -15134,7 +15140,9 @@ hydrateThoughts(div,msg){
     let agent=String(a.agent||'').trim();
     let name=String(a.name||'Step').trim();
     let detail=String(a.detail||a.text||'').trim();
-    const isThought=!!(a.isThought||/^(Thought|Thought through|Thinking|Planning|Planned|Deep thought|Deep thinking)$/i.test(name));
+    const _isPlanStep=/\b(created|creating|updated|updating|checked|checking|finished)?\s*task plan\b|^plan$|^finished plan$/i.test(name);
+    const isThought=!_isPlanStep&&!!(a.isThought||/^(Thought|Thought through|Thinking|Planning|Planned|Deep thought|Deep thinking)$/i.test(name));
+    if(isThought)detail=detail.replace(/\{\s*"tasks"\s*:\s*\[[\s\S]*?"counts"\s*:\s*\{[^}]*\}\s*\}/g,'').trim();
     if(isThought&&!detail)return;
     if(!isTaskTl&&/^(Thought|Thought through)$/i.test(name)&&detail){
       const first=detail.split('\n').map(s=>s.trim()).filter(Boolean)[0]||name;
@@ -15168,6 +15176,7 @@ hydrateThoughts(div,msg){
         else if(/writ|wrote/i.test(name))toolKey='write_file';
         else if(/read|list/i.test(name))toolKey='read_file';
         else if(/search/i.test(name))toolKey='web_search';
+        else if(/task plan|^plan$/i.test(name))toolKey='plan';
         else if(/check|decision/i.test(name))toolKey='decision';
         else if(/memory|\bmem\b/i.test(name))toolKey='memory';
         else if(/remember/i.test(name))toolKey='remember';
