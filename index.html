@@ -367,6 +367,7 @@ button.phone-only{display:none}
 .model-btn:hover{border-color:var(--accent)}
 .suggestion:hover{border-color:var(--accent)}
 .deep-think-on{color:var(--accent)!important;font-weight:600}
+.msg-segment{margin:10px 0 6px;font-size:.95rem;line-height:1.65}.msg-segment p{margin-bottom:.85em}.msg-segment p:last-child{margin-bottom:0}.think-continue-bar{display:flex;align-items:center;gap:10px;margin:14px 0 12px;padding:2px 0;user-select:none}.think-continue-bar::before,.think-continue-bar::after{content:'';flex:1;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.6}.think-continue-bar-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-muted,var(--accent))}
 .message-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;opacity:1;visibility:visible;transition:opacity .15s}
 .message:hover .message-actions,.message:focus-within .message-actions,
 .agent-msg:hover .message-actions,.agent-msg:focus-within .message-actions,
@@ -6267,6 +6268,32 @@ function extractTextToolCalls(text){
   }
   return {text:out,calls};
 }
+/** Split text into ordered {type:'think'|'text', content} segments when <think> appears after visible text */
+function splitThinkSegments(text){
+  const src=String(text||'');
+  if(!src)return [];
+  const re=/<(think|thinking)>([\s\S]*?)<\/\1>|```(?:thinking|reasoning|thought)\s*\n([\s\S]*?)```/gi;
+  const segs=[];
+  let last=0, m;
+  while((m=re.exec(src))){
+    const before=src.slice(last,m.index).trim();
+    if(before)segs.push({type:'text',content:before});
+    const body=(m[2]!=null?m[2]:m[3])||'';
+    if(body.trim())segs.push({type:'think',content:body.trim()});
+    last=m.index+m[0].length;
+  }
+  const tail=src.slice(last);
+  const unclosed=tail.match(/<think(?:ing)?>([\s\S]*)$/i);
+  if(unclosed){
+    const beforeUn=tail.slice(0,unclosed.index).trim();
+    if(beforeUn)segs.push({type:'text',content:beforeUn});
+    if(String(unclosed[1]||'').trim())segs.push({type:'think',content:String(unclosed[1]||'').trim()});
+  }else{
+    const rem=tail.replace(/<\/?think(?:ing)?>/gi,'').trim();
+    if(rem)segs.push({type:'text',content:rem});
+  }
+  return segs;
+}
 /** Pull <think>...</think> (and variants) into thinking text; return clean user-visible text */
 function extractThinkBlocks(text){
   const src=String(text||'');
@@ -6666,7 +6693,7 @@ class ToolManager{constructor(vfs,ext,py){this.vfs=vfs;this.external=ext;this.py
 {type:'function',function:{name:'weatherrequest',description:'Get the current weather and a short daily forecast for the user\'s location. Sends the user\'s device coordinates to Open-Meteo. Call this when the user asks about weather, temperature, rain, or what to wear/bring outside, or when the answer clearly depends on local weather. Requires the user to have allowed location access in the browser.',parameters:{type:'object',properties:{days:{type:'number',description:'Forecast days, 1-7. Default 3.'}},required:[]}}},{type:'function',function:{name:'delete_file',description:'Delete a file from the internal filesystem (a copy is archived). Use only when the user asks to remove something.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}},{type:'function',function:{name:'write_pdf',description:'Create a real downloadable PDF in the workspace. path must end with .pdf; title optional; body is plain text with newlines.',parameters:{type:'object',properties:{path:{type:'string'},title:{type:'string'},body:{type:'string'}},required:['path','body']}}},{type:'function',function:{name:'fetch_url',description:'Fetch a full public web page or file by URL and return cleaned readable text (or image/SVG). Use AFTER web_search on promising result URLs when you need the full article, docs, or source — do not rely on snippets alone for important facts. Works via reader proxies when CORS blocks direct fetch. Prefer https; http is upgraded.',parameters:{type:'object',properties:{url:{type:'string',description:'Page or file URL'},maxChars:{type:'number',description:'Max characters of text to return (default 40000)'}},required:['url']}}},
 {type:'function',function:{name:'run_python',description:'Run Python in a sandbox. Workspace files are under /workspace (uploads/, artifacts/, models/). Helpers: ws_read(path,start,length) and ws_search(path,keyword). Prefer bounded for-range loops, simplified code, and small data. Infinite loops, huge allocations, and heavy recursion are blocked — especially in agent mode.',parameters:{type:'object',properties:{code:{type:'string',description:'Python source code to execute'}},required:['code']}}},
 {type:'function',function:{name:'self_check',description:'Record a brief self-check of correctness before finalizing an important answer. Use after tool results when stakes are high.',parameters:{type:'object',properties:{observation:{type:'string',description:'What you verified'},passed:{type:'boolean',description:'Whether the check passed'}},required:['observation']}}},
-{type:'function',function:{name:'decision',description:'Evaluate a question using Gemini Decision 2 (gemini-decision-2). A separate AI using the same model builds the optimal Gemini Decision 2 request (noul yes/no, choice, or score rubric) and returns calibrated probabilities (0 to 1) and confidence scores. Can also be invoked during thinking as Decision("your question").',parameters:{type:'object',properties:{question:{type:'string',description:'The question to evaluate, e.g. "is 2+2 4?"'},context:{type:'string',description:'Optional supporting text or context to evaluate against.'}},required:['question']}}},
+{type:'function',function:{name:'decision',description:'PRIMARY TOOL for probability, likelihood, chance, confidence, yes/no judgment, classification, and rubric scoring questions using Gemini Decision 2 (gemini-decision-2). ALWAYS call decision (or write Decision("...") in thinking) — NEVER web_search — when asked for probabilities (e.g. "what is the probability..."), likelihoods, yes/no checks, choices, or scores. A separate AI using the same model builds the exact Gemini Decision 2 request and returns calibrated probabilities (0 to 1) and confidence scores.',parameters:{type:'object',properties:{question:{type:'string',description:'The question to evaluate, e.g. "is 2+2 4?" or "What is the probability that...?"'},context:{type:'string',description:'Optional supporting text or context to evaluate against.'}},required:['question']}}},
 {type:'function',function:{name:'web_search',description:'Search the web, fetch full page documents for top hits, then a research subagent summarizes them against your query goal. Returns a ready-to-use summary for the user-facing answer. Prefer this over raw link lists. For a specific promising link, also call fetch_url to read the full page. Modes: web (default), wikipedia, github.',parameters:{type:'object',properties:{query:{type:'string',description:'Search goal / query (what you need answered)'},mode:{type:'string',description:'Optional: web|google|wikipedia|github'},max_pages:{type:'number',description:'Max full pages to fetch (default 4, max 6)'}},required:['query']}}},
 {type:'function',function:{name:'wikipedia_page',description:'Fetch a full Wikipedia page in structured form: title, summary/extract, table of contents sections, section texts, categories, and links. Use when you need the complete encyclopedia article rather than search snippets.',parameters:{type:'object',properties:{title:{type:'string',description:'Article title or slug (spaces or underscores)'},lang:{type:'string',description:'Wikipedia language code, default en'},sections:{type:'boolean',description:'Include section bodies (default true)'},max_chars:{type:'number',description:'Max characters of section text to return (default 24000)'}},required:['title']}}},
 {type:'function',function:{name:'github_repo',description:'Inspect a public (or token-authorized) GitHub repository. Actions: info (metadata), tree (recursive full file list), file (read a file path), readme, releases, issues, tags, commits, contents (list one directory). Use tree first, then file for specific paths.',parameters:{type:'object',properties:{owner:{type:'string'},repo:{type:'string'},action:{type:'string',description:'info|tree|file|readme|releases|issues|tags|commits|contents'},path:{type:'string',description:'For action=file or contents: path inside the repo'},ref:{type:'string',description:'Branch, tag, or commit SHA (default: default branch)'},limit:{type:'number',description:'Max items for lists (default 30, max 100)'},query:{type:'string',description:'Optional filter for issues/search within repo'}},required:['owner','repo','action']}}},
@@ -9408,7 +9435,7 @@ try{
 }catch(e){}
 if(!bits.length)return '';return '\n\nSHARED MEMORY (files, chats, agent thinking — keep these facts across chat and agent mode):\n'+bits.join('\n\n').slice(0,10000)}catch{return ''}}
 getSystemPrompt(deepThink=false){const personality=this.storage.get('personality','')||'';const pluginsOn=this.storage.get('pluginsGlobal',true)!==false;const pluginInj=pluginsOn?this.plugins.getSystemInjection():'';
-const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n- DECISION 2 TOOL (Gemini Decision 2):\n  - You have a decision tool powered by Google\'s gemini-decision-2 Decisions API.\n  - Inside your thinking (<think>...</think>) or as a standard decision tool call, you can invoke it like:\n    Decision("is 2+2 4?")\n    or call the decision tool with {"question": "is 2+2 4?", "context": "..."}.\n  - When invoked, a separate AI using the same model immediately constructs the exact Gemini Decision 2 request (noul yes/no, choice multi-option, or score rubric) and executes it against gemini-decision-2, returning calibrated probabilities (0 to 1) and confidence scores.\n  - Use Decision("...") whenever you want a fast calibrated check, verification, classification, or rubric score during reasoning.\n';
+const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n- DECISION 2 TOOL (Gemini Decision 2 — USE FOR PROBABILITIES, JUDGMENTS & SCORING):\n  - You have a decision tool powered by Google\'s gemini-decision-2 Decisions API, which returns calibrated probabilities (0 to 1) and confidence scores.\n  - ALWAYS use decision (or write Decision(\"...\") inside <think>...</think>) — and NEVER use web_search — whenever the user asks for a probability, likelihood, chance, odds, confidence, yes/no judgment, classification/choice among options, or rubric score (e.g. \"What is the probability that...\", \"How likely is...\").\n  - Only use web_search for live real-world web facts, news, or external pages — never for probability or judgment questions that decision handles.\n  - Syntax: write Decision(\"is 2+2 4?\") inside <think>...</think> or call the decision tool with {\"question\": \"is 2+2 4?\", \"context\": \"...\"}.\n  - When invoked, a separate AI using the same model immediately constructs the exact Gemini Decision 2 request (noul yes/no, choice, or score) and executes it against gemini-decision-2.\n- CONTINUING THINKING AFTER ENDING THINKING:\n  - Even after ending a <think>...</think> stage and writing visible text, you may still think again (by opening a new <think>...</think> block or calling a tool like decision) if more verification or work is needed.\n  - When you are completely done with your turn, finish your answer normally without opening another <think> block.\n';
 const deep=deepThink?`
 DEEP THINK MODE IS ON.
 - Keep working until the problem is FULLY solved and verified.
@@ -9498,7 +9525,7 @@ _compactHistory(msgs){
     return m;
   });
 }
-async run(userMessage,history,attachments,onEvent,{deepThink=false}={}){this.running=true;this._toolCallsThisRun=0;this._emittedThink=false;this._executedDecisions=new Set();this.abortController=new AbortController();const signal=this.abortController.signal;const maxIter=Math.max(8,Number(this.settings&&this.settings.maxIterations)||24);const maxTools=Math.max(20,Number(this.settings&&this.settings.maxTools)||48);const start=Date.now();const maxMs=Math.max(60000,Number(this.settings&&this.settings.maxTime)||300)*1000;
+async run(userMessage,history,attachments,onEvent,{deepThink=false}={}){this.running=true;this._toolCallsThisRun=0;this._emittedThink=false;this._executedDecisions=new Set();this._segmentTexts=[];this.abortController=new AbortController();const signal=this.abortController.signal;const maxIter=Math.max(8,Number(this.settings&&this.settings.maxIterations)||24);const maxTools=Math.max(20,Number(this.settings&&this.settings.maxTools)||48);const start=Date.now();const maxMs=Math.max(60000,Number(this.settings&&this.settings.maxTime)||300)*1000;
 if(attachments?.length){for(const a of attachments){
   try{
     const isImg=a&&(a.isImage||(a.type&&String(a.type).startsWith('image/'))||a.dataUrl);
@@ -9696,11 +9723,17 @@ if(hasTools){
   const thought=String(reasoning||realThought||'').replace(/\r/g,'').trim().slice(0,lim);
   // Only emit a Thinking step when there is real reasoning — not a bare "1. run_python" plan list
   const planText=(thought||'').trim();
-  if(planText){
+  const rcOnly=String(reasoning||'').trim();
+  if(rcOnly){
     this._emittedThink=true;
     const isReal = !!(assistantMsg.reasoning_content && String(assistantMsg.reasoning_content).trim());
-    onEvent({type:'activity',name:isReal ? (deepThink?'Model deep reasoning':'Model reasoning') : (deepThink?'Deep thinking':'Thinking'),agent:'Agent 1',status:'done',detail:planText.slice(0,12000),expand:true});
-  }else{
+    onEvent({type:'activity',name:isReal ? (deepThink?'Model deep reasoning':'Model reasoning') : (deepThink?'Deep thinking':'Thinking'),agent:'Agent 1',status:'done',detail:rcOnly.slice(0,12000),expand:true});
+  }
+  if(realThought){
+    this._emittedThink=true;
+    this._segmentTexts.push(realThought);
+    onEvent({type:'segment-continue',text:realThought});
+  }else if(!rcOnly){
     this._emittedThink=true; // tools will create their own activity cards
   }
   // Keep live "Deep thinking" step updated during long tool loops
@@ -9897,19 +9930,43 @@ if(codeHotEnd&&iteration<=5){
   }
 }
 finalContent=(extractTextToolCalls(assistantMsg.content||'').text)||'';
-// Prefer explicit <think> blocks, then provider reasoning channels
+// Support thinking even after ending an earlier thinking stage (interleaved text + <think>)
 try{
-  const extracted=extractThinkBlocks(finalContent);
-  finalContent=extracted.text||finalContent;
-  const rc=String(
-    extracted.thinking||
-    assistantMsg.reasoning_content||
-    msg.reasoning_content||
-    assistantMsg.reasoning||
-    ''
-  ).trim();
-  if(rc){
-    this._emittedThink=true;onEvent({type:'activity',name:'Thinking',agent:'Agent 1',status:'done',detail:rc.slice(0,12000),expand:true});
+  const segs=splitThinkSegments(finalContent);
+  const firstTextIdx=segs.findIndex(s=>s.type==='text');
+  const hasPostTextThink=firstTextIdx>=0&&segs.slice(firstTextIdx+1).some(s=>s.type==='think');
+  if(hasPostTextThink){
+    let pendingText='';
+    let lastText='';
+    for(let si=0;si<segs.length;si++){
+      const seg=segs[si];
+      if(seg.type==='think'){
+        if(pendingText){
+          this._segmentTexts.push(pendingText);
+          onEvent({type:'segment-continue',text:pendingText});
+          pendingText='';
+        }
+        this._emittedThink=true;
+        onEvent({type:'activity',name:'Thinking',agent:'Agent 1',status:'done',detail:seg.content.slice(0,12000),expand:true});
+      }else{
+        pendingText=pendingText?(pendingText+'\n\n'+seg.content):seg.content;
+        lastText=seg.content;
+      }
+    }
+    finalContent=pendingText||lastText||'';
+  }else{
+    const extracted=extractThinkBlocks(finalContent);
+    finalContent=extracted.text||finalContent;
+    const rc=String(
+      extracted.thinking||
+      assistantMsg.reasoning_content||
+      msg.reasoning_content||
+      assistantMsg.reasoning||
+      ''
+    ).trim();
+    if(rc){
+      this._emittedThink=true;onEvent({type:'activity',name:'Thinking',agent:'Agent 1',status:'done',detail:rc.slice(0,12000),expand:true});
+    }
   }
 }catch(e){console.warn('think extract',e)}
 console.log('[Agent] final content length',String(finalContent||'').length,'finish',finish);
@@ -14250,7 +14307,7 @@ else if(ev.type==='activity'){
   }catch(e){}
 
   const thinking=aiEl.querySelector('.thinking-indicator');if(thinking)thinking.remove();
-  let root=aiEl.querySelector('.thought-process');
+  let root=aiEl.querySelector('.thought-process:not(.tp-sealed)');
   if(!root){
     root=document.createElement('div');root.className='thought-process';
     const gif=this.app.storage.get('thinkingGif','')||'';
@@ -14462,6 +14519,44 @@ if(ev.type==='activity-update'){
   }
   this.scrollToBottom();
 }
+else if(ev.type==='segment-continue'){
+  let body=aiEl.querySelector('.message-body');
+  if(!body){body=document.createElement('div');body.className='message-body';aiEl.appendChild(body)}
+  const thinking=body.querySelector('.thinking-indicator');if(thinking)thinking.remove();
+  const activeTp=body.querySelector('.thought-process:not(.tp-sealed)');
+  if(activeTp){
+    if(activeTp._workTimer){try{clearInterval(activeTp._workTimer)}catch(e){} activeTp._workTimer=null}
+    const start=Number(activeTp.dataset.thinkStart||Date.now());
+    const media=activeTp.querySelector('.tp-toggle');
+    if(media){
+      const spin=media.querySelector('.tp-spin');if(spin)spin.outerHTML=SVG.bulb;
+      const gif=media.querySelector('.tp-gif');if(gif)gif.style.opacity='.7';
+    }
+    const lab=activeTp.querySelector('.tp-label');if(lab)lab.textContent='Worked for '+formatDuration(Date.now()-start);
+    const meta=activeTp.querySelector('.tp-meta');if(meta)meta.textContent='';
+    activeTp.classList.remove('thinking-live','open');
+    activeTp.classList.add('done','tp-sealed');
+    const ch=activeTp.querySelector('.tp-chevron');if(ch)ch.textContent='▸';
+    try{const rail=activeTp.querySelector('.tp-live-rail');if(rail)rail.remove()}catch(e){}
+  }
+  const segText=String(ev.text||'').trim();
+  if(segText){
+    const segEl=document.createElement('div');
+    segEl.className='msg-segment';
+    try{segEl.innerHTML=this.renderMarkdown(segText)||escapeHtml(segText)}catch(e){segEl.textContent=segText}
+    this.enhanceCodeBlocks(segEl);if(this._renderMath)this._renderMath(segEl);
+    try{this.wireFileChips(segEl)}catch(e){}try{this.wireMessageMedia(segEl)}catch(e){}
+    const finalEl=body.querySelector('.final-content');
+    if(finalEl)body.insertBefore(segEl,finalEl);else body.appendChild(segEl);
+  }
+  const bar=document.createElement('div');
+  bar.className='think-continue-bar';
+  bar.setAttribute('role','separator');
+  bar.innerHTML='<span class="think-continue-bar-pill">Continuing thinking</span>';
+  const finalEl=body.querySelector('.final-content');
+  if(finalEl)body.insertBefore(bar,finalEl);else body.appendChild(bar);
+  this.scrollToBottom();
+}
 else if(ev.type==='final'){
   ev.content=this.sanitizeFinalAnswer?this.sanitizeFinalAnswer(ev.content,aiEl):ev.content;
   aiMsg.content=ev.content;
@@ -14527,7 +14622,7 @@ else if(ev.type==='final'){
 let body=aiEl.querySelector('.message-body');
 if(!body){body=document.createElement('div');body.className='message-body';aiEl.appendChild(body)}
 const thinking=body.querySelector('.thinking-indicator');if(thinking)thinking.remove();
-const tp=aiEl.querySelector('.thought-process');
+const tp=aiEl.querySelector('.thought-process:not(.tp-sealed)');
 if(tp){
   if(tp._workTimer){try{clearInterval(tp._workTimer)}catch(e){} tp._workTimer=null}
   const start=Number(tp.dataset.thinkStart||Date.now());
