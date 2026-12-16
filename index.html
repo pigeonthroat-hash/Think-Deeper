@@ -576,6 +576,124 @@ html:not(.is-phone) #app-shell{min-width:0;width:100%}
   white-space:pre-wrap;font-size:.72rem;
   transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,padding .22s ease,margin .22s ease;
 }
+
+/* Task Mode Gemini Timeline overrides (after .thought-process base cascade) */
+.thought-process.task-timeline{background:transparent!important;border:none!important;padding:2px 0 8px!important;margin:4px 0 12px!important;box-shadow:none!important}
+.thought-process.task-timeline .tp-toggle{display:inline-flex!important;align-items:center!important;gap:8px!important;padding:4px 2px 6px!important;font-size:.9rem!important;font-weight:500!important;color:var(--text-primary)!important;cursor:pointer!important;background:transparent!important;border:none!important}
+.thought-process.task-timeline .tp-toggle .tp-chevron{font-size:.78rem!important;color:var(--text-secondary)!important;transition:transform .22s ease!important;order:2!important;margin-left:2px!important;opacity:.85!important}
+.thought-process.task-timeline.open .tp-toggle .tp-chevron{transform:rotate(90deg)!important}
+.thought-process.task-timeline .tp-toggle .tp-label{color:var(--text-primary)!important;font-weight:500!important}
+.thought-process.task-timeline .tp-complete-badge{display:inline-flex!important;align-items:center!important;gap:4px!important;margin-left:8px!important;padding:2px 9px!important;border-radius:999px!important;font-size:.72rem!important;font-weight:600!important;background:var(--accent-soft)!important;color:var(--accent)!important;border:1px solid var(--accent-muted,var(--accent))!important;order:3!important}
+.thought-process.task-timeline .tp-live-rail{display:none!important}
+.thought-process.task-timeline > .tp-panel,
+.thought-process.task-timeline .tp-panel{
+  display:block!important;
+  border-left:1.5px solid var(--border-strong)!important;
+  margin-left:7px!important;
+  padding:0 0 0 16px!important;
+  background:transparent!important;
+  transition:max-height .32s cubic-bezier(.4,0,.2,1),opacity .24s ease,margin .24s ease!important;
+}
+.thought-process.task-timeline.thinking-live:not(.open) > .tp-panel,
+.thought-process.task-timeline.thinking-live:not(.open) .tp-panel{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-end!important;
+  max-height:84px!important;
+  opacity:.92!important;
+  margin-top:4px!important;
+  overflow:hidden!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 42%,#000 100%)!important;
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 42%,#000 100%)!important;
+}
+.thought-process.task-timeline.done:not(.open) > .tp-panel,
+.thought-process.task-timeline.done:not(.open) .tp-panel{
+  max-height:0!important;
+  opacity:0!important;
+  margin-top:0!important;
+  margin-bottom:0!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+}
+.thought-process.task-timeline.open > .tp-panel,
+.thought-process.task-timeline.open .tp-panel{
+  display:block!important;
+  max-height:min(640px,70vh)!important;
+  opacity:1!important;
+  margin-top:6px!important;
+  overflow-y:auto!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+}
+.thought-process.task-timeline .tp-panel-inner{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:10px!important;
+  padding:4px 0 6px!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.thought-process.task-timeline .tp-step{
+  background:transparent!important;
+  border:none!important;
+  padding:0!important;
+  margin:0!important;
+  box-shadow:none!important;
+}
+.thought-process.task-timeline .tp-step.is-thought .tp-step-head{display:none!important}
+.thought-process.task-timeline .tp-step.is-thought .tp-step-body{
+  display:block!important;
+  max-height:none!important;
+  opacity:1!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:none!important;
+  border-radius:0!important;
+  padding:0!important;
+  margin:0!important;
+  font-size:.9rem!important;
+  line-height:1.55!important;
+  color:var(--text-secondary)!important;
+  white-space:pre-wrap!important;
+}
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-head{
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:9px!important;
+  padding:2px 0!important;
+  cursor:default!important;
+  pointer-events:none!important;
+}
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-body{
+  display:none!important;
+  max-height:0!important;
+  opacity:0!important;
+}
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-head .tp-chev,
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-head .line-delta,
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-head .tp-step-status{display:none!important}
+.thought-process.task-timeline .tp-step-title{
+  display:inline-flex!important;
+  align-items:flex-start!important;
+  gap:8px!important;
+  font-size:.9rem!important;
+  line-height:1.45!important;
+  color:var(--text-secondary)!important;
+  font-weight:400!important;
+}
+.thought-process.task-timeline .tp-ico{
+  width:16px!important;
+  height:16px!important;
+  flex-shrink:0!important;
+  margin-top:3px!important;
+  color:var(--text-secondary)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+
 .thought-process .tp-step.open .tp-step-body{
   max-height:280px;overflow:auto;opacity:1;margin-top:4px;padding:6px 8px;
 }
@@ -2053,8 +2171,7 @@ body.mode-canvas .sidebar-footer.collapsed{
 #swarm-usage .tok-dup,#swarm-usage[data-tokens]{/* page-level tokens removed */}
 </style>
 <style id="task-ui-css">
-.task-view{display:none;flex:1;min-height:0;overflow-y:auto;background:var(--bg-primary);justify-content:center}
-.task-view.active{display:flex}
+.task-view,.task-view.active{display:none!important}
 .task-shell{width:100%;max-width:880px;padding:36px 28px 56px;display:flex;flex-direction:column;gap:28px}
 .task-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .task-eyebrow{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-hover);background:var(--accent-soft);padding:4px 10px;border-radius:999px;margin-bottom:12px}
@@ -13086,7 +13203,7 @@ restoreCodeTranscript(session){
       div.innerHTML='<div class="msg-who"><span class="avatar">'+avatar+'</span><span>'+name+'</span></div>';
       div.appendChild(body);
       box.appendChild(div);
-      try{if(m.activities&&m.activities.length)this.hydrateThoughts(div,{activities:m.activities,thinkMs:m.thinkMs})}catch(e){}
+      try{if(m.activities&&m.activities.length)this.hydrateThoughts(div,{activities:m.activities,thinkMs:m.thinkMs,taskSummaryTitle:m.taskSummaryTitle,isTaskTimeline:m.isTaskTimeline})}catch(e){}
       try{this.paintMsgActions(div,{kind:'code',id:div.dataset.mid,role:isUser?'user':'assistant',text:text})}catch(e){}
     }catch(e){console.warn('restore msg',e)}
   });
@@ -14468,7 +14585,8 @@ else if(ev.type==='activity'){
     else if(/writ/i.test(titleText))toolKey='write_file';
     else if(/read|list/i.test(titleText))toolKey='read_file';
     else if(/search/i.test(titleText))toolKey='web_search';
-    else if(/check/i.test(titleText))toolKey='check_code';
+    else if(/check|decision/i.test(titleText))toolKey='decision';
+    else if(/memory|\bmem\b/i.test(titleText))toolKey='memory';
     else if(/remember/i.test(titleText))toolKey='remember';
     if(toolKey){
       icoSvg=(ag&&ag._activityIcon)?(ag._activityIcon(toolKey)||''):(SVG.code||'');
@@ -14499,7 +14617,7 @@ else if(ev.type==='activity'){
   {
     const isWrite=/Writing file|Wrote file|write_file/i.test(String(ev.name||''));
     if(isWrite||ev.expand){step.classList.add('open');const ch=step.querySelector('.tp-step-head > span');if(ch)ch.textContent='▾';}
-    if(isWrite){step.classList.add('writing-live');const root=step.closest('.thought-process');if(root){root.classList.add('open');const c=root.querySelector('.tp-chevron');if(c)c.textContent='▾'}}
+    if(isWrite){step.classList.add('writing-live');const root=step.closest('.thought-process');if(root&&!root.classList.contains('task-timeline')){root.classList.add('open');const c=root.querySelector('.tp-chevron');if(c)c.textContent='▾'}}
   }
   if(!isSkill){step.querySelector('.tp-step-head').onclick=(e)=>{e.preventDefault();e.stopPropagation();step.classList.toggle('open');const chev=step.querySelector('.tp-chev');if(chev)chev.textContent=step.classList.contains('open')?'▾':'▸'};}
   panel.appendChild(step);
@@ -14713,7 +14831,10 @@ if(tp){
   const lab=tp.querySelector('.tp-label');
   if(lab){
     if(tp.classList.contains('task-timeline')){
-      lab.textContent='Completed task ('+formatDuration(Date.now()-start)+')';
+      const quickTitle=this.buildTaskFallbackTitle(tp);
+      lab.textContent=quickTitle;
+      aiMsg.taskSummaryTitle=quickTitle;
+      aiMsg.isTaskTimeline=true;
       const tog=tp.querySelector('.tp-toggle');
       if(tog&&!tog.querySelector('.tp-complete-badge')){
         const badge=document.createElement('span');
@@ -14721,6 +14842,11 @@ if(tp){
         badge.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg> Complete';
         tog.appendChild(badge);
       }
+      try{
+        const conv=this.app.conversations.get(this.app.conversations.currentId);
+        const lastUser=conv?[...conv.messages].reverse().find(m=>m.role==='user'):null;
+        this.generateTaskSummaryTitle(aiMsg,tp,lastUser?.content||'',ev.content||'');
+      }catch(e){}
     }else{
       lab.textContent='Worked for '+formatDuration(Date.now()-start);
     }
@@ -14731,6 +14857,15 @@ if(tp){
   try{const rail=tp.querySelector('.tp-live-rail');if(rail)rail.remove()}catch(e){}
   tp.querySelectorAll('.tp-step-title').forEach(t=>{
     if(!t)return;
+    if(tp.classList.contains('task-timeline')&&t.querySelector('.tp-ico')){
+      // Preserve .tp-ico SVG element; only normalize text nodes
+      t.childNodes.forEach(n=>{
+        if(n.nodeType===3){
+          n.textContent=n.textContent.replace(/^\s*Planning\s*$/i,'Planned').replace(/^\s*Deep thinking\s*$/i,'Deep thought').replace(/^\s*Thinking\s*$/i,'Thought').replace(/^\s*Agent thinking\s*$/i,'Thought');
+        }
+      });
+      return;
+    }
     let s=String(t.textContent||'');
     s=s.replace(/^Planning$/i,'Planned').replace(/^Deep thinking$/i,'Deep thought').replace(/^Thinking$/i,'Thought').replace(/^Agent thinking$/i,'Thought');
     t.textContent=s;
@@ -14774,7 +14909,7 @@ if(tp){
   const lab=tp.querySelector('.tp-label');
   if(lab&&/^Working for/i.test(lab.textContent||'')){
     const start=Number(tp.dataset.thinkStart||Date.now());
-    try{lab.textContent=tp.classList.contains('task-timeline')?('Completed task ('+formatDuration(Date.now()-start)+')'):('Worked for '+formatDuration(Date.now()-start))}catch(e){lab.textContent='Done'}
+    try{lab.textContent=tp.classList.contains('task-timeline')?(aiMsg.taskSummaryTitle||this.buildTaskFallbackTitle(tp)):('Worked for '+formatDuration(Date.now()-start))}catch(e){lab.textContent='Done'}
   }
 }
 const gif=tp&&tp.querySelector('.tp-gif');if(gif){try{gif.style.animationPlayState='paused'}catch(e){}}
@@ -14847,6 +14982,7 @@ snapshotThoughts(aiMsg,aiEl){
       return {
         agent,
         name,
+        isThought:st.classList.contains('is-thought'),
         status:(st.querySelector('.tp-step-status')?.textContent||'').trim(),
         detail:(st.querySelector('.tp-step-body')?.innerText||'').trim().slice(0,12000)
       };
@@ -14871,10 +15007,11 @@ snapshotThoughts(aiMsg,aiEl){
     }
     aiMsg.activities=useful;
     aiMsg.thinkMs=Date.now()-Number(root.dataset.thinkStart||Date.now());
+    aiMsg.isTaskTimeline=root.classList.contains('task-timeline');
     const conv=this.app.conversations.get(this.app.conversations.currentId);
     if(conv){
       const m=(conv.messages||[]).find(x=>x.id===aiMsg.id);
-      if(m){m.activities=steps;m.thinkMs=aiMsg.thinkMs}
+      if(m){m.activities=useful;m.thinkMs=aiMsg.thinkMs;m.isTaskTimeline=aiMsg.isTaskTimeline;if(aiMsg.taskSummaryTitle)m.taskSummaryTitle=aiMsg.taskSummaryTitle;}
       conv.updated=Date.now();
     }
     try{this.app.conversations.persist()}catch(e){}
@@ -14929,33 +15066,77 @@ updateLiveThinkRail(root){
   });
 }
 
+buildTaskFallbackTitle(tp){
+  try{
+    const titles=[...tp.querySelectorAll('.tp-step:not(.is-thought) .tp-step-title')].map(el=>String(el.textContent||'').trim()).filter(Boolean);
+    if(titles.length){
+      const first=titles[0].replace(/^(Ran|Running|Wrote|Writing|Read|Reading|Searched|Searching|Checked|Checking|Listed|Listing)\s+/i,'').trim();
+      if(titles.length===1)return (titles[0].slice(0,68)+(titles[0].length>68?'…':'.')).replace(/\.{2,}$/,'.');
+      return 'Completed '+(first?first.slice(0,44):'task')+' and '+(titles.length-1)+' more step'+(titles.length-1>1?'s':'')+'.';
+    }
+    const thoughts=[...tp.querySelectorAll('.tp-step.is-thought .tp-step-body')].map(el=>String(el.textContent||'').trim()).filter(Boolean);
+    if(thoughts.length){
+      const line=thoughts[0].split(/[\n.!?]/)[0].trim();
+      if(line.length>8)return line.slice(0,64)+(line.length>64?'…':'.');
+    }
+  }catch(e){}
+  return 'Completed task steps.';
+}
+async generateTaskSummaryTitle(aiMsg,tp,userText,finalText){
+  try{
+    if(!this.app||!this.app.provider||!this.app.provider.chat)return;
+    const stepList=[...tp.querySelectorAll('.tp-step:not(.is-thought) .tp-step-title')].map(el=>String(el.textContent||'').trim()).filter(Boolean).slice(0,8);
+    const thoughtSnips=[...tp.querySelectorAll('.tp-step.is-thought .tp-step-body')].map(el=>String(el.textContent||'').trim().slice(0,120)).filter(Boolean).slice(0,4);
+    const prompt='Summarize what the assistant just did during this task in ONE short past-tense sentence (5-9 words, ending with a period). No quotes, no markdown, no "Completed task". Example: Updated web app UI and tool routing logic.\nUser request: '+String(userText||'').slice(0,160)+'\nSteps: '+(stepList.join('; ')||thoughtSnips.join(' | ')||String(finalText||'').slice(0,160));
+    const data=await this.app.provider.chat(
+      [{role:'system',content:'You write concise 5-9 word past-tense task summaries.'},{role:'user',content:prompt}],
+      {model:this.app.provider.config.model,temperature:0.2,tools:undefined,maxTokens:36}
+    );
+    let title=(data?.choices?.[0]?.message?.content||'').trim();
+    title=title.replace(/^["'“”]|["'“”]$/g,'').split('\n')[0].trim().slice(0,84);
+    if(title&&title.length>5&&!/^completed task$/i.test(title)){
+      if(!/[.!?]$/.test(title))title+='.';
+      aiMsg.taskSummaryTitle=title;
+      if(tp&&tp.isConnected){
+        const lab=tp.querySelector('.tp-label');
+        if(lab)lab.textContent=title;
+      }
+      const conv=this.app.conversations.get(this.app.conversations.currentId);
+      if(conv){
+        const m=(conv.messages||[]).find(x=>x.id===aiMsg.id);
+        if(m){m.taskSummaryTitle=title;this.app.conversations.persist();}
+      }
+    }
+  }catch(e){}
+}
 hydrateThoughts(div,msg){
   if(!msg||!msg.activities||!msg.activities.length)return;
   // Never stack duplicate thinking cards on the same message
   try{div.querySelectorAll('.thought-process').forEach(n=>n.remove())}catch(e){}
-  const root=document.createElement('div');root.className='thought-process';
+  const conv=this.app&&this.app.conversations?this.app.conversations.get(this.app.conversations.currentId):null;
+  const isTaskTl=!!(msg.isTaskTimeline||(conv&&conv.taskRun)||this.mode==='task');
+  const root=document.createElement('div');
+  root.className='thought-process'+(isTaskTl?' task-timeline done':'');
   const ms=Number(msg.thinkMs||0);
-  const dur=ms>0?('Worked for '+formatDuration(ms)):'Worked for a moment';
-  root.innerHTML=`<div class="tp-toggle">${SVG.bulb}<span class="tp-chevron">▸</span> <span class="tp-label">${dur}</span></div><div class="tp-panel"></div>`;
+  const dur=isTaskTl?(msg.taskSummaryTitle||'Completed task steps.'):(ms>0?('Worked for '+formatDuration(ms)):'Worked for a moment');
+  root.innerHTML=`<div class="tp-toggle">${SVG.bulb}<span class="tp-chevron">▸</span> <span class="tp-label">${escapeHtml(dur)}</span>${isTaskTl?'<span class="tp-complete-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg> Complete</span>':''}</div><div class="tp-panel"><div class="tp-panel-inner"></div></div>`;
   root.querySelector('.tp-toggle').onclick=(e)=>{
     e.preventDefault();e.stopPropagation();
     root.classList.toggle('open');
     const ch=root.querySelector('.tp-chevron');
     if(ch)ch.textContent=root.classList.contains('open')?'▾':'▸';
   };
-  // Start collapsed (Grok-style) but ensure steps with detail are readable when opened
   root.classList.remove('open');
-  const panel=root.querySelector('.tp-panel');
+  const panel=root.querySelector('.tp-panel-inner')||root.querySelector('.tp-panel');
   const seen=new Set();
   msg.activities.forEach(a=>{
     if(!a)return;
     let agent=String(a.agent||'').trim();
     let name=String(a.name||'Step').trim();
     let detail=String(a.detail||a.text||'').trim();
-    // Never show an empty "Thought" shell — skip or promote detail to the title
-    if(/^(Thought|Thought through|Thinking|Planning|Planned)$/i.test(name)&&!detail)return;
-    if(/^(Thought|Thought through)$/i.test(name)&&detail){
-      // Prefer a readable title from the first line of detail
+    const isThought=!!(a.isThought||/^(Thought|Thought through|Thinking|Planning|Planned|Deep thought|Deep thinking)$/i.test(name));
+    if(isThought&&!detail)return;
+    if(!isTaskTl&&/^(Thought|Thought through)$/i.test(name)&&detail){
       const first=detail.split('\n').map(s=>s.trim()).filter(Boolean)[0]||name;
       name=first.slice(0,72)+(first.length>72?'…':'');
     }
@@ -14975,10 +15156,29 @@ hydrateThoughts(div,msg){
     const key=agent+'|'+name+'|'+detail.slice(0,80);
     if(seen.has(key))return;
     seen.add(key);
-    const step=document.createElement('div');step.className='tp-step'+(detail?' open':'');
+    const step=document.createElement('div');
+    step.className='tp-step'+(isTaskTl?(isThought?' is-thought':''):(detail?' open':''));
     if(agent)step.dataset.agent=agent;
     step.innerHTML=`<div class="tp-step-head"><span class="tp-step-title"></span><span class="tp-step-status" style="margin-left:auto;opacity:.6">${escapeHtml(a.status||'')}</span></div><div class="tp-step-body"></div>`;
-    step.querySelector('.tp-step-title').innerHTML=(agent?('<span class="tp-agent">'+escapeHtml(agent)+'</span> '):'')+escapeHtml(name);
+    if(isTaskTl&&!isThought){
+      try{
+        const ag=this.app&&this.app.agent;
+        let toolKey='';
+        if(/python/i.test(name))toolKey='run_python';
+        else if(/writ|wrote/i.test(name))toolKey='write_file';
+        else if(/read|list/i.test(name))toolKey='read_file';
+        else if(/search/i.test(name))toolKey='web_search';
+        else if(/check|decision/i.test(name))toolKey='decision';
+        else if(/memory|\bmem\b/i.test(name))toolKey='memory';
+        else if(/remember/i.test(name))toolKey='remember';
+        const icoSvg=toolKey?((ag&&ag._activityIcon)?(ag._activityIcon(toolKey)||''):(SVG.code||'')):'';
+        if(icoSvg){
+          const tt=step.querySelector('.tp-step-title');
+          if(tt)tt.dataset.icoHtml='<span class="tp-ico">'+icoSvg+'</span> ';
+        }
+      }catch(e){}
+    }
+    const ttEl=step.querySelector('.tp-step-title');ttEl.innerHTML=(ttEl.dataset.icoHtml||'')+(agent?('<span class="tp-agent">'+escapeHtml(agent)+'</span> '):'')+escapeHtml(name);
     const b=step.querySelector('.tp-step-body');
     if(detail&&b){
       try{
@@ -18818,13 +19018,13 @@ const P = UIManager.prototype;
 P.isTaskEnabledMode = function(){ return this.mode === 'task'; };
 
 P.syncTaskView = function(){
-  const onTask = this.mode === 'task';
-  const open = onTask && !!this._taskOpen;
-  const tv = $('#task-view'); if (tv) tv.classList.toggle('active', onTask && !open);
-  const chat = $('#chat-area'); if (chat && onTask) chat.style.display = open ? 'flex' : 'none';
-  const inp = document.querySelector('.input-area'); if (inp && onTask) inp.style.display = open ? 'block' : 'none';
-  const back = $('#task-back'); if (back) back.style.display = open ? 'flex' : 'none';
-  if (onTask && !open) this.renderTaskRuns();
+  const tv = $('#task-view'); if (tv) tv.classList.remove('active');
+  const chat = $('#chat-area'); if (chat) chat.style.display = 'flex';
+  const inp = document.querySelector('.input-area'); if (inp) inp.style.display = 'block';
+  const back = $('#task-back'); if (back) back.style.display = 'none';
+  const fab = document.getElementById('task-complete-fab'); if (fab) fab.style.display = 'none';
+  return;
+  const onTask = false; const open = false;
   // Complete FAB in task runs
   try{
     let fab = document.getElementById('task-complete-fab');
