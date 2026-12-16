@@ -367,6 +367,35 @@ button.phone-only{display:none}
 .model-btn:hover{border-color:var(--accent)}
 .suggestion:hover{border-color:var(--accent)}
 .deep-think-on{color:var(--accent)!important;font-weight:600}
+.chat-task-bar{display:inline-flex;align-items:center;gap:4px;padding:3px;margin:0 0 8px 2px;border-radius:999px;background:var(--bg-secondary);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.chat-task-pill{padding:5px 14px;border-radius:999px;font-size:.78rem;font-weight:600;color:var(--text-secondary);background:transparent;transition:background var(--transition),color var(--transition),box-shadow var(--transition),transform .15s ease;cursor:pointer}
+.chat-task-pill:hover{color:var(--text-primary)}
+.chat-task-pill.active{background:var(--accent);color:var(--text-inverse,#fff);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.chat-task-pill:active{transform:scale(.96)}
+
+/* Gemini-style Task Mode timeline */
+.thought-process.task-timeline{background:transparent!important;border:none!important;padding:2px 0 8px!important;margin:4px 0 12px!important;box-shadow:none!important}
+.thought-process.task-timeline .tp-toggle{display:flex;align-items:center;gap:8px;padding:4px 2px 6px;font-size:.88rem;font-weight:500;color:var(--text-primary);cursor:pointer;background:transparent!important;border:none!important}
+.thought-process.task-timeline .tp-toggle .tp-chevron{font-size:.78rem;color:var(--text-secondary);transition:transform .22s ease;order:2;margin-left:2px}
+.thought-process.task-timeline.open .tp-toggle .tp-chevron{transform:rotate(90deg)}
+.thought-process.task-timeline .tp-toggle .tp-label{color:var(--text-primary);font-weight:500}
+.thought-process.task-timeline .tp-complete-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-muted,var(--accent));animation:fadeIn .25s ease}
+.thought-process.task-timeline .tp-live-rail{display:none!important}
+.thought-process.task-timeline .tp-panel{display:block!important;border-left:1.5px solid var(--border-strong);margin-left:7px;padding-left:16px;overflow:hidden;transition:max-height .32s cubic-bezier(.4,0,.2,1),opacity .24s ease,margin .24s ease}
+.thought-process.task-timeline.thinking-live:not(.open) .tp-panel{max-height:78px;opacity:.92;display:flex!important;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 42%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.45) 42%,#000 100%)}
+.thought-process.task-timeline.open .tp-panel{max-height:3200px;opacity:1;-webkit-mask-image:none;mask-image:none}
+.thought-process.task-timeline.done:not(.open) .tp-panel{max-height:0!important;opacity:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;pointer-events:none}
+.thought-process.task-timeline .tp-panel-inner{display:flex;flex-direction:column;gap:10px;padding:4px 0 6px}
+.thought-process.task-timeline .tp-step{background:transparent!important;border:none!important;padding:0!important;margin:0!important;box-shadow:none!important;animation:taskStepIn .24s ease both}
+@keyframes taskStepIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.thought-process.task-timeline .tp-step-head{display:flex;align-items:flex-start;gap:9px;padding:2px 0;cursor:default!important;pointer-events:none}
+.thought-process.task-timeline .tp-step-head .tp-chev,.thought-process.task-timeline .tp-step-head .line-delta{display:none!important}
+.thought-process.task-timeline .tp-step.is-thought .tp-step-head{display:none!important}
+.thought-process.task-timeline .tp-step.is-thought .tp-step-body{display:block!important;padding:0!important;margin:0!important;font-size:.9rem;line-height:1.55;color:var(--text-secondary)}
+.thought-process.task-timeline .tp-step:not(.is-thought) .tp-step-body{display:none!important}
+.thought-process.task-timeline .tp-step-ico{width:16px;height:16px;flex-shrink:0;margin-top:2px;color:var(--text-secondary);display:inline-flex;align-items:center;justify-content:center}
+.thought-process.task-timeline .tp-step-title{font-size:.9rem;line-height:1.45;color:var(--text-secondary);font-weight:400}
+.thought-process.task-timeline .tp-step-status{display:none!important}
 .msg-segment{margin:10px 0 6px;font-size:.95rem;line-height:1.65}.msg-segment p{margin-bottom:.85em}.msg-segment p:last-child{margin-bottom:0}.think-continue-bar{display:flex;align-items:center;gap:10px;margin:14px 0 12px;padding:2px 0;user-select:none}.think-continue-bar::before,.think-continue-bar::after{content:'';flex:1;height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.6}.think-continue-bar-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:.72rem;font-weight:600;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-muted,var(--accent))}
 .message-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;opacity:1;visibility:visible;transition:opacity .15s}
 .message:hover .message-actions,.message:focus-within .message-actions,
@@ -2168,7 +2197,6 @@ body.mode-canvas .sidebar-footer.collapsed{
 <button class="icon-btn" id="collapse-sidebar" aria-label="Collapse sidebar" title="Collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button></div>
 <div class="mode-tabs" id="mode-tabs">
 <button type="button" class="mode-tab active" data-mode="chat" id="mode-chat">Chat</button>
-<button type="button" class="mode-tab" data-mode="task" id="mode-task">Task</button>
 <button type="button" class="mode-tab" data-mode="code" id="mode-code" style="display:none" hidden aria-hidden="true">Code</button>
 <button type="button" class="mode-tab" data-mode="swarm" id="mode-swarm" style="display:none" hidden aria-hidden="true">Agent</button>
 </div>
@@ -2480,6 +2508,10 @@ body.mode-canvas .sidebar-footer.collapsed{
 <button type="button" class="intensity-chip" data-intensity="ultra">Ultra</button>
 </div>
 <div class="input-area"><div class="input-inner">
+<div class="chat-task-bar" id="chat-task-bar" role="tablist" aria-label="Mode">
+  <button type="button" class="chat-task-pill active" data-mode="chat" id="pill-mode-chat" role="tab" aria-selected="true">Chat</button>
+  <button type="button" class="chat-task-pill" data-mode="task" id="pill-mode-task" role="tab" aria-selected="false">Task</button>
+</div>
 <div class="pin-dock" id="chat-pins"></div>
 <div class="attachments" id="attachments"></div>
 <div class="input-box"><div class="input-row">
@@ -6693,6 +6725,7 @@ class ToolManager{constructor(vfs,ext,py){this.vfs=vfs;this.external=ext;this.py
 {type:'function',function:{name:'weatherrequest',description:'Get the current weather and a short daily forecast for the user\'s location. Sends the user\'s device coordinates to Open-Meteo. Call this when the user asks about weather, temperature, rain, or what to wear/bring outside, or when the answer clearly depends on local weather. Requires the user to have allowed location access in the browser.',parameters:{type:'object',properties:{days:{type:'number',description:'Forecast days, 1-7. Default 3.'}},required:[]}}},{type:'function',function:{name:'delete_file',description:'Delete a file from the internal filesystem (a copy is archived). Use only when the user asks to remove something.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}},{type:'function',function:{name:'write_pdf',description:'Create a real downloadable PDF in the workspace. path must end with .pdf; title optional; body is plain text with newlines.',parameters:{type:'object',properties:{path:{type:'string'},title:{type:'string'},body:{type:'string'}},required:['path','body']}}},{type:'function',function:{name:'fetch_url',description:'Fetch a full public web page or file by URL and return cleaned readable text (or image/SVG). Use AFTER web_search on promising result URLs when you need the full article, docs, or source — do not rely on snippets alone for important facts. Works via reader proxies when CORS blocks direct fetch. Prefer https; http is upgraded.',parameters:{type:'object',properties:{url:{type:'string',description:'Page or file URL'},maxChars:{type:'number',description:'Max characters of text to return (default 40000)'}},required:['url']}}},
 {type:'function',function:{name:'run_python',description:'Run Python in a sandbox. Workspace files are under /workspace (uploads/, artifacts/, models/). Helpers: ws_read(path,start,length) and ws_search(path,keyword). Prefer bounded for-range loops, simplified code, and small data. Infinite loops, huge allocations, and heavy recursion are blocked — especially in agent mode.',parameters:{type:'object',properties:{code:{type:'string',description:'Python source code to execute'}},required:['code']}}},
 {type:'function',function:{name:'self_check',description:'Record a brief self-check of correctness before finalizing an important answer. Use after tool results when stakes are high.',parameters:{type:'object',properties:{observation:{type:'string',description:'What you verified'},passed:{type:'boolean',description:'Whether the check passed'}},required:['observation']}}},
+{type:'function',function:{name:'memory',description:'Save, read, or list durable facts in workspace memory/ so information persists across turns and tasks. Use op="save" with key and content, op="read" with key, or op="list".',parameters:{type:'object',properties:{op:{type:'string',description:'save | read | list'},key:{type:'string',description:'Memory key or filename (e.g. project_notes)'},content:{type:'string',description:'Markdown/text content to store when op=save'}},required:['op']}}},
 {type:'function',function:{name:'decision',description:'PRIMARY TOOL for probability, likelihood, chance, confidence, yes/no judgment, classification, and rubric scoring questions using Gemini Decision 2 (gemini-decision-2). ALWAYS call decision (or write Decision("...") in thinking) — NEVER web_search — when asked for probabilities (e.g. "what is the probability..."), likelihoods, yes/no checks, choices, or scores. A separate AI using the same model builds the exact Gemini Decision 2 request and returns calibrated probabilities (0 to 1) and confidence scores.',parameters:{type:'object',properties:{question:{type:'string',description:'The question to evaluate, e.g. "is 2+2 4?" or "What is the probability that...?"'},context:{type:'string',description:'Optional supporting text or context to evaluate against.'}},required:['question']}}},
 {type:'function',function:{name:'web_search',description:'Search the web, fetch full page documents for top hits, then a research subagent summarizes them against your query goal. Returns a ready-to-use summary for the user-facing answer. Prefer this over raw link lists. For a specific promising link, also call fetch_url to read the full page. Modes: web (default), wikipedia, github.',parameters:{type:'object',properties:{query:{type:'string',description:'Search goal / query (what you need answered)'},mode:{type:'string',description:'Optional: web|google|wikipedia|github'},max_pages:{type:'number',description:'Max full pages to fetch (default 4, max 6)'}},required:['query']}}},
 {type:'function',function:{name:'wikipedia_page',description:'Fetch a full Wikipedia page in structured form: title, summary/extract, table of contents sections, section texts, categories, and links. Use when you need the complete encyclopedia article rather than search snippets.',parameters:{type:'object',properties:{title:{type:'string',description:'Article title or slug (spaces or underscores)'},lang:{type:'string',description:'Wikipedia language code, default en'},sections:{type:'boolean',description:'Include section bodies (default true)'},max_chars:{type:'number',description:'Max characters of section text to return (default 24000)'}},required:['title']}}},
@@ -6827,6 +6860,22 @@ case'weatherrequest':return await this.weatherRequest(args||{});
 case'remember':return await this.rememberAcrossChats(args);
 case'run_python':return await this.python.run(args.code);
 case'self_check':return{recorded:true,observation:args.observation,passed:!!args.passed};
+case'memory':{
+  const op=String((args&&args.op)||'list').toLowerCase();
+  const rawKey=String((args&&args.key)||'notes').replace(/^memory\//i,'').replace(/[^a-zA-Z0-9._-]+/g,'_');
+  const path='memory/'+(rawKey.endsWith('.md')?rawKey:(rawKey+'.md'));
+  if(op==='save'){
+    const content=String((args&&args.content)||'');
+    this.vfs.write(path,content,{archiveOld:true});
+    return {ok:true,op:'save',path,bytes:content.length};
+  }else if(op==='read'){
+    const txt=this.vfs.read(path);
+    return txt!=null?{ok:true,op:'read',path,content:String(txt)}:{ok:false,op:'read',path,error:'Memory key not found'};
+  }else{
+    const files=this.vfs.list('memory/')||[];
+    return {ok:true,op:'list',files};
+  }
+}
 case'decision':{const prov=window.__app&&window.__app.provider;if(!prov||!prov.runDecision2Helper)return{ok:false,error:'Provider not ready'};return await prov.runDecision2Helper(args.question||args.query||'',args.context||args.input||'');}
 case'web_search':return await this.webSearch(args.query||'', args||{});
 case'wikipedia_page':return await this.wikipediaPage(args||{});
@@ -9435,7 +9484,7 @@ try{
 }catch(e){}
 if(!bits.length)return '';return '\n\nSHARED MEMORY (files, chats, agent thinking — keep these facts across chat and agent mode):\n'+bits.join('\n\n').slice(0,10000)}catch{return ''}}
 getSystemPrompt(deepThink=false){const personality=this.storage.get('personality','')||'';const pluginsOn=this.storage.get('pluginsGlobal',true)!==false;const pluginInj=pluginsOn?this.plugins.getSystemInjection():'';
-const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n- DECISION 2 TOOL (Gemini Decision 2 — USE FOR PROBABILITIES, JUDGMENTS & SCORING):\n  - You have a decision tool powered by Google\'s gemini-decision-2 Decisions API, which returns calibrated probabilities (0 to 1) and confidence scores.\n  - ALWAYS use decision (or write Decision(\"...\") inside <think>...</think>) — and NEVER use web_search — whenever the user asks for a probability, likelihood, chance, odds, confidence, yes/no judgment, classification/choice among options, or rubric score (e.g. \"What is the probability that...\", \"How likely is...\").\n  - Only use web_search for live real-world web facts, news, or external pages — never for probability or judgment questions that decision handles.\n  - Syntax: write Decision(\"is 2+2 4?\") inside <think>...</think> or call the decision tool with {\"question\": \"is 2+2 4?\", \"context\": \"...\"}.\n  - When invoked, a separate AI using the same model immediately constructs the exact Gemini Decision 2 request (noul yes/no, choice, or score) and executes it against gemini-decision-2.\n- CONTINUING THINKING AFTER ENDING THINKING:\n  - Even after ending a <think>...</think> stage and writing visible text, you may still think again (by opening a new <think>...</think> block or calling a tool like decision) if more verification or work is needed.\n  - When you are completely done with your turn, finish your answer normally without opening another <think> block.\n';
+const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n- DECISION 2 TOOL (Gemini Decision 2 — USE FOR PROBABILITIES, JUDGMENTS & SCORING):\n  - You have a decision tool powered by Google\'s gemini-decision-2 Decisions API, which returns calibrated probabilities (0 to 1) and confidence scores.\n  - ALWAYS use decision (or write Decision(\"...\") inside <think>...</think>) — and NEVER use web_search — whenever the user asks for a probability, likelihood, chance, odds, confidence, yes/no judgment, classification/choice among options, or rubric score (e.g. \"What is the probability that...\", \"How likely is...\").\n  - Only use web_search for live real-world web facts, news, or external pages — never for probability or judgment questions that decision handles.\n  - Syntax: write Decision(\"is 2+2 4?\") inside <think>...</think> or call the decision tool with {\"question\": \"is 2+2 4?\", \"context\": \"...\"}.\n  - When invoked, a separate AI using the same model immediately constructs the exact Gemini Decision 2 request (noul yes/no, choice, or score) and executes it against gemini-decision-2.\n  - CRITICAL OUTPUT RULE: Whenever you call the decision tool (or Decision("...")), you MUST include and use its exact returned calibrated probability, choice, or score and confidence directly in your final response to the user. Never ignore or omit the decision tool result.\n- CONTINUING THINKING AFTER ENDING THINKING:\n  - Even after ending a <think>...</think> stage and writing visible text, you may still think again (by opening a new <think>...</think> block or calling a tool like decision) if more verification or work is needed.\n  - When you are completely done with your turn, finish your answer normally without opening another <think> block.\n';
 const deep=deepThink?`
 DEEP THINK MODE IS ON.
 - Keep working until the problem is FULLY solved and verified.
@@ -9856,6 +9905,9 @@ if(hasTools){
       console.error('[Agent] tool error',name,err);
     }
     // Tool result MUST use exact tool_call_id; include name for Mistral compatibility
+    if(name==='decision'&&result&&result.ok){
+      result=Object.assign({},result,{FINAL_RESPONSE_REQUIREMENT:'You MUST include and use these exact Gemini Decision 2 calibrated values ('+(result.summary||'')+') in your final response to the user.'});
+    }
     let toolContent=typeof result==='string'?result:JSON.stringify(result,null,2);
     if(toolContent.length>12000)toolContent=toolContent.slice(0,12000)+'\n…[truncated for context size]';
     messages.push({
@@ -10509,7 +10561,7 @@ async _streamWriteFile(args,actId,onEvent){
 }
 
 _agentFor(name){
-  if(name==='check_code'||name==='self_check'||name==='decision')return 'Agent 2';
+  if(name==='check_code'||name==='self_check'||name==='decision'||name==='memory')return 'Agent 2';
   if(name==='read_file'||name==='list_files')return 'Agent 3';
   if(name==='web_search'||name==='image_search'||name==='wikipedia_page'||name==='github_repo')return 'Agent 3';
   if(name==='generate_image'||name==='write_file'||name==='run_python')return 'Agent 1';
@@ -10530,6 +10582,7 @@ _activityTitle(name,args,done=false){
   else if(name==='check_code')label=done?'Checked code':'Checking code';
   else if(name==='self_check')label=done?'Self-checked':'Self-check';
   else if(name==='decision')label=done?'Decided (Decision 2)':'Decision 2';
+  else if(name==='memory'){const op=(args&&args.op)||'';label=op==='save'?(done?'Saved to memory':'Saving to memory'):(op==='read'?(done?'Read memory':'Reading memory'):(done?'Checked memory':'Checking memory'));}
   else if(name==='ask_user')label=done?'Asked you':'Asking you';
   else if(name==='generate_image')label=done?'Generated image':'Generating image';
   else if(name==='show_chart')label=done?'Rendered chart':'Building chart';
@@ -10548,6 +10601,7 @@ _activityIcon(name){
   if(name==='remember')return SVG.bulb||SVG.search||'';
   if(name==='web_search'||name==='image_search'||name==='wikipedia_page'||name==='github_repo')return SVG.search||'';
   if(name==='check_code'||name==='self_check'||name==='decision')return SVG.check||'';
+  if(name==='memory')return SVG.bulb||SVG.read||'';
   return SVG.code||'';
 }
 _detailForArgs(name,args){if(name==='remember')return (args&&args.query)||'';if(name==='run_python')return args.code||'';if(name==='write_file')return args.content||'';if(name==='self_check')return args.observation||'';if(name==='decision')return (args&&args.question)||'';return JSON.stringify(args,null,2)}
@@ -10563,6 +10617,7 @@ if(name==='delete_file')return{detail:'Deleted (archived)',delta:{added:0,remove
 if(name==='list_files'){const n=Array.isArray(result)?result.length:0;return{detail:`${n} entries`,full:JSON.stringify(result,null,2)}}
 if(name==='read_file'){const len=typeof result==='string'?result.length:0;return{detail:`${len} chars`,full:typeof result==='string'?result:JSON.stringify(result)}}
 if(name==='self_check')return{detail:result.passed?'Passed':'Needs work — '+(result.observation||''),full:result.observation};
+if(name==='memory'){return{detail:result.ok?(result.op==='save'?('Saved '+(result.path||'memory')):(result.op==='read'?('Read '+(result.path||'memory')):('Listed '+((result.files||[]).length)+' memories'))):(result.error||'Failed'),full:JSON.stringify(result,null,2)}}
 if(name==='decision'){const sum=result.summary||(result.ok?'Decided':'Failed');const full='QUESTION: '+(result.question||'')+'\n\nSUMMARY: '+sum+'\n\nDECISION 2 REQUEST:\n'+JSON.stringify(result.request||{},null,2)+'\n\nDECISION 2 RESPONSE:\n'+JSON.stringify(result.response||{},null,2);return{detail:sum.slice(0,220),full}}
 if(name==='web_search'){const n=(result.results||[]).length;const ov=result.overview?' · overview':'';const wk=result.wikipedia_structured?' · wiki page':'';return{detail:result.ok?`${n} results for "${result.query}"${ov}${wk}`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
 if(name==='wikipedia_page'){const n=((result.sections||[]).length);return{detail:result.ok?`Wikipedia: ${result.title||''} (${n} sections)`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
@@ -10604,6 +10659,9 @@ initCodeMode(){
   this._currentCodeId=this.app.storage.get('currentCodeId',null);
   const chatTab=$('#mode-chat'),codeTab=$('#mode-code');
   if(chatTab)chatTab.onclick=()=>this.setMode('chat');
+  const pillChat=$('#pill-mode-chat'),pillTask=$('#pill-mode-task');
+  if(pillChat)pillChat.onclick=()=>this.setMode('chat');
+  if(pillTask)pillTask.onclick=()=>this.setMode('task');
   if(codeTab)codeTab.onclick=()=>this.setMode('code');
   const sw=$('#mode-swarm');if(sw)sw.onclick=()=>this.setMode('swarm');
   const gh=$('#gh-token');if(gh)gh.value=this.app.storage.get('githubToken','')||'';
@@ -12765,6 +12823,8 @@ setMode(mode){
   if(_wasMode!==mode&&(mode==='task'||_wasMode==='task')){try{this.newChat()}catch(e){}}
   try{this.app.storage.set('appMode',mode)}catch(e){}
   document.querySelectorAll('.mode-tab').forEach(t=>t.classList.toggle('active',t.dataset.mode===mode));
+  document.querySelectorAll('.chat-task-pill').forEach(t=>{const on=t.dataset.mode===mode;t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false')});
+  try{document.body.classList.toggle('is-task-mode',mode==='task')}catch(e){}
   const code=$('#code-view'),chat=$('#chat-area'),auto=$('#auto-view'),hub=$('#auto-hub');
   const inputArea=document.querySelector('.input-area');
   const intensityChat=$('#intensity-bar-chat');
@@ -14073,19 +14133,36 @@ renderConversations(){const list=$('#conv-list');if(!list)return;list.innerHTML=
     }else this.loadConversation(c.id)};list.appendChild(div)})}
 showEmpty(){
   $('#empty-state').style.display='flex';try{document.getElementById('empty-state').hidden=false;document.getElementById('empty-state').classList.remove('is-hidden')}catch(_e){};
+  const isTask=(this.mode==='task');
   try{
     const h1=$('#empty-state h1');
     const p=$('#empty-state p');
-    if(this.mode==='task'){
+    if(isTask){
       if(h1)h1.textContent='What will you complete today?';
-      if(p)p.textContent='Describe a job. Think Deeper plans it, searches sources, runs code to verify, and delivers a finished result.';
+      if(p)p.style.display='none';
     }else{
       if(h1)h1.textContent='Think deeper.';
-      if(p)p.textContent='An agentic environment that gives ordinary models time, tools, and self-correction so they can solve harder problems reliably.';
+      if(p){p.style.display='';p.textContent='An agentic environment that gives ordinary models time, tools, and self-correction so they can solve harder problems reliably.';}
     }
   }catch(e){}
   const grid=document.querySelector('.suggestion-grid');
-  if(grid&&!grid.dataset.rolled){
+  const wantMode=isTask?'task':'chat';
+  if(grid&&grid.dataset.rolledMode!==wantMode){
+    grid.dataset.rolledMode=wantMode;
+    grid.dataset.rolled='1';
+    if(isTask){
+      const taskPool=[
+        ['Research & compare','Research the top 3 open-source local LLM runners, compare memory usage and speed, and summarize with sources.'],
+        ['Verify with Python','Write and run a Python script to simulate 10,000 Monty Hall trials and verify the exact win probabilities.'],
+        ['Decision 2 check','Use Decision 2 to evaluate the probability and confidence that a product review is genuine, and explain the result.'],
+        ['Build & save artifact','Create a clean, self-contained HTML pomodoro timer with audio alerts and save it to artifacts/.'],
+        ['Data analysis & chart','Generate monthly revenue data in Python, calculate growth rates, and render a visual chart.'],
+        ['Save project to memory','Draft a 5-step launch checklist and save the key milestones using the memory tool.']
+      ];
+      grid.innerHTML=taskPool.map(([t,pr])=>'<button class="suggestion" data-prompt="'+escapeHtml(pr)+'">'+escapeHtml(t)+'</button>').join('');
+      grid.querySelectorAll('.suggestion').forEach(b=>{b.onclick=()=>{$('#user-input').value=b.dataset.prompt;this.autoResizeInput();$('#send-btn').disabled=false;this.sendMessage()}});
+      return;
+    }
     const pool=[
       ['Correlation vs causation','Explain the difference between correlation and causation with a concrete example.'],
       ['Longest increasing subsequence','Write a Python function for longest increasing subsequence with unit tests, then run them.'],
@@ -14309,7 +14386,8 @@ else if(ev.type==='activity'){
   const thinking=aiEl.querySelector('.thinking-indicator');if(thinking)thinking.remove();
   let root=aiEl.querySelector('.thought-process:not(.tp-sealed)');
   if(!root){
-    root=document.createElement('div');root.className='thought-process';
+    const isTaskMode=(this.mode==='task'||this.app.mode==='task');
+    root=document.createElement('div');root.className='thought-process'+(isTaskMode?' task-timeline':'');
     const gif=this.app.storage.get('thinkingGif','')||'';
     const media=gif?`<img class="tp-gif" src="${escapeHtml(gif)}" alt="">`:SVG.spin;
     root.dataset.thinkStart=String(Date.now());
@@ -14364,7 +14442,8 @@ else if(ev.type==='activity'){
   const id=uid();
   const isNarration=/thinking|plan|deep/i.test(ev.name||'');
   const isSkill=/^Skill used:/i.test(String(ev.name||'')) || !!ev.skill;
-  const step=document.createElement('div');step.className='tp-step'+(isSkill?' skill-chip':'');step.dataset.id=id;
+  const isTaskTl=root.classList.contains('task-timeline');
+  const step=document.createElement('div');step.className='tp-step'+(isSkill?' skill-chip':'')+(isTaskTl&&isNarration?' is-thought':'');step.dataset.id=id;
   const title=ev.name||'Step';
   if(isSkill){
     const skillName=String(ev.skill||String(title).replace(/^Skill used:\s*/i,'')||'Skill');
@@ -14631,7 +14710,21 @@ if(tp){
     const spin=media.querySelector('.tp-spin');if(spin)spin.outerHTML=SVG.bulb;
     const gif=media.querySelector('.tp-gif');if(gif)gif.style.opacity='.7';
   }
-  const lab=tp.querySelector('.tp-label');if(lab)lab.textContent='Worked for '+formatDuration(Date.now()-start);
+  const lab=tp.querySelector('.tp-label');
+  if(lab){
+    if(tp.classList.contains('task-timeline')){
+      lab.textContent='Completed task ('+formatDuration(Date.now()-start)+')';
+      const tog=tp.querySelector('.tp-toggle');
+      if(tog&&!tog.querySelector('.tp-complete-badge')){
+        const badge=document.createElement('span');
+        badge.className='tp-complete-badge';
+        badge.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg> Complete';
+        tog.appendChild(badge);
+      }
+    }else{
+      lab.textContent='Worked for '+formatDuration(Date.now()-start);
+    }
+  }
   const meta=tp.querySelector('.tp-meta');if(meta)meta.textContent='';
   tp.classList.remove('thinking-live');
   tp.classList.add('done');
@@ -14681,7 +14774,7 @@ if(tp){
   const lab=tp.querySelector('.tp-label');
   if(lab&&/^Working for/i.test(lab.textContent||'')){
     const start=Number(tp.dataset.thinkStart||Date.now());
-    try{lab.textContent='Worked for '+formatDuration(Date.now()-start)}catch(e){lab.textContent='Done'}
+    try{lab.textContent=tp.classList.contains('task-timeline')?('Completed task ('+formatDuration(Date.now()-start)+')'):('Worked for '+formatDuration(Date.now()-start))}catch(e){lab.textContent='Done'}
   }
 }
 const gif=tp&&tp.querySelector('.tp-gif');if(gif){try{gif.style.animationPlayState='paused'}catch(e){}}
