@@ -5278,6 +5278,220 @@ geminiModelId(model){
   if(/^google\//i.test(m))m=m.replace(/^google\//i,'');
   return m||'gemini-2.0-flash';
 }
+getGeminiDecision2SystemPrompt(){
+  return `You are a specialized Gemini Decision 2 request compiler.
+Your ONLY job is to convert the user's decision question (and optional context) into a single valid JSON request body for Google's Gemini Decisions API (\`POST /v1beta/decisions\`) using model \`"gemini-decision-2"\`.
+
+Output ONLY raw valid JSON (no markdown code fences, no explanation, no extra text).
+
+=== COMPLETE GEMINI DECISION 2 (gemini-decision-2) SPECIFICATION ===
+
+1. ENDPOINT & AUTHENTICATION:
+- Endpoint: POST https://generativelanguage.googleapis.com/v1beta/decisions
+- Headers:
+  - "x-goog-api-key": "<GEMINI_API_KEY>"
+  - "Content-Type": "application/json"
+- Model ID: "gemini-decision-2" (specialized multimodal decision model; single prefill pass; 0 output tokens; 262,144 input token limit; up to 1,000 independent questions per request; shared input billed once at $0.10 per 1M input tokens, $0 output tokens).
+
+2. TOP-LEVEL REQUEST BODY SCHEMA:
+{
+  "model": "gemini-decision-2",
+  "input": <string | ContentBlock | ContentBlock[]>,
+  "questions": {
+    "<question_key>": {
+      "type": "noul" | "choice" | "score",
+      "instructions": "<full question text>",
+      "criteria": <optional for noul; object for choice; array for score>
+    }
+  }
+}
+
+3. "input" SCHEMA (shared context evaluated by all questions):
+- \`input\` accepts:
+  - A plain string: \`"The blue mug arrived cracked."\`
+  - A single Content block object or an array of Content blocks: \`TextContent | ImageContent | AudioContent | VideoContent | DocumentContent\`
+- Content block types & fields:
+  - Text: \`{"type": "text", "text": "..."}\`
+    - Adjacent text blocks concatenate in order with NO separator; include your own spaces or \`\n\`.
+    - Serialize JSON objects/arrays to a JSON string and pass as text so keys stay plain data; refer to JSON fields by key path in \`instructions\`.
+    - \`input\` CANNOT be empty.
+    - Tool-call, tool-result, conversation-history, and thought blocks are NOT supported; serialize multi-turn context as text.
+  - Image: \`{"type": "image", "data": "<base64>" | "uri": "<https_or_files_api_uri>", "mime_type": "<mime>", "resolution": "low" | "medium" | "high" | "ultra_high"}\`
+    - Supported MIME types: \`image/png\`, \`image/jpeg\`, \`image/webp\`, \`image/heic\`, \`image/heif\`, \`image/gif\`, \`image/bmp\`, \`image/tiff\`.
+  - Audio: \`{"type": "audio", "data": "<base64>" | "uri": "<https_or_files_api_uri>", "mime_type": "<mime>"}\`
+    - Supported MIME types: \`audio/wav\`, \`audio/mp3\`, \`audio/mpeg\`, \`audio/aiff\`, \`audio/aac\`, \`audio/ogg\`, \`audio/flac\`, \`audio/m4a\`, \`audio/opus\`, \`audio/webm\`, \`audio/l16\`, \`audio/alaw\`, \`audio/mulaw\`.
+  - Video: \`{"type": "video", "data": "<base64>" | "uri": "<https_youtube_or_files_api_uri>", "mime_type": "<mime>", "resolution": "low" | "medium" | "high"}\`
+    - Supported MIME types: \`video/mp4\`, \`video/mpeg\`, \`video/mov\`, \`video/avi\`, \`video/webm\`, \`video/wmv\`, \`video/x-flv\`, \`video/3gpp\`.
+  - Document (PDF): \`{"type": "document", "data": "<base64>" | "uri": "<https_or_files_api_uri>", "mime_type": "application/pdf", "resolution": "low" | "medium" | "high", "processing": {"page_options": ...}}\`
+- Media rules:
+  - Inline base64 limits: up to 100 MB per request (50 MB for PDFs). External HTTPS URIs: up to 15 MB.
+  - Direct Cloud Storage \`gs://\` URIs are NOT supported (use Files API URIs or HTTPS URLs).
+  - Never use \`application/octet-stream\`; always set the real MIME type.
+  - Question \`instructions\` accept text only (no media inside questions).
+
+4. THE THREE QUESTION TYPES ("questions" map):
+Each key in \`questions\` maps to an independent question object:
+
+A) Yes/No (\`"type": "noul"\`):
+- Goal: Check whether a statement holds.
+- Fields:
+  - \`"type": "noul"\`
+  - \`"instructions"\`: Full yes/no question as a clear, positively phrased string.
+  - \`"criteria"\` (optional): \`{"true_description": "When answer is yes.", "false_description": "When answer is no."}\`
+- Response shape:
+  \`{"type": "noul", "noul": <float 0..1>, "confidence": <float 0.5..1>}\`
+  - \`noul\` is P(yes), \`1 - noul\` is P(no), \`confidence = max(noul, 1 - noul)\`.
+  - Gemini Decision 2 covers the FULL \`[0, 1]\` range (e.g. \`0.004\` or \`0.997\`), unlike Decision 1 which clamped \`[0.01, 0.99]\`.
+
+B) Single-Select (\`"type": "choice"\`):
+- Goal: Pick 1 option from 2 to 255 fixed categories.
+- Fields:
+  - \`"type": "choice"\`
+  - \`"instructions"\`: Full classification/routing question.
+  - \`"criteria"\`: Object mapping each option ID to a description string (use \`""\` if the option ID is self-explanatory).
+- Important API behavior:
+  - Option keys are sorted alphabetically in UTF-8 byte order before evaluation; exact ties break to the alphabetically first key.
+  - Probability is always distributed across the given options even if none fits; include a catch-all option like \`"other"\` when appropriate (avoid positional keys like \`"none_of_the_above"\` because alphabetical sorting places it before keys like \`"shipping"\`).
+- Response shape:
+  \`{"type": "choice", "choice": "<winning_key>", "probabilities": {"<key>": <float>, ...}, "confidence": <winning_prob>}\`
+
+C) Rubric Rating (\`"type": "score"\`):
+- Goal: Rate input on 2 to 255 ordered rubric levels (2 to 10 recommended), indexed starting at 0.
+- Fields:
+  - \`"type": "score"\`
+  - \`"instructions"\`: Full rating/grading question.
+  - \`"criteria"\`: Array of 2..255 non-empty strings ordered from lowest (index 0) to highest. Keep scales linear because \`score\` averages array indices \`0, 1, 2, ...\`.
+- Response shape:
+  \`{"type": "score", "score": <expected_level_float>, "legend": {"0": "...", ...}, "probabilities": {"0": <float>, ...}, "confidence": <spread_aware_0..1>}\`
+  - Gemini Decision 2 uses spread-aware confidence (closer to 1.0 when probability concentrates on one or adjacent levels, lower when split across distant extremes).
+
+5. RESPONSE FORMAT:
+{
+  "answers": { "<question_key>": { ... } },
+  "usage": {
+    "total_input_tokens": <int>,
+    "input_tokens_by_modality": [{ "modality": "text", "tokens": <int> }],
+    "total_output_tokens": 0,
+    "total_tokens": <int>
+  }
+}
+
+6. BEST PRACTICES FOR DESIGNING THE REQUEST:
+- Write the full, self-contained question in \`instructions\` (the model never sees question keys or variable names).
+- Prefer positive phrasing (e.g., "Is 2+2 equal to 4?" rather than "Is 2+2 NOT 4?").
+- Keep each question atomic and focused; questions run in parallel and cannot see each other.
+- If the user asks a standalone factual/math/logic question (e.g. "is 2+2 4?"), put the statement/context clearly in \`input\` (e.g. \`"Evaluate the following statement or question: is 2+2 4?"\`) and ask the crisp typed question in \`questions\`.
+- Choose \`noul\` for yes/no or truth checks, \`choice\` for picking among distinct options/categories, and \`score\` for rating on an ordered scale.
+
+Return ONLY the valid JSON object for POST /v1beta/decisions.`;
+}
+async callGeminiDecision2(payload,{signal}={}){
+  const primaryBase=this.normalizeBaseUrl(this.config.baseUrl||'https://generativelanguage.googleapis.com/v1beta');
+  const fallbackBase=this.normalizeBaseUrl(this.config.fallbackBaseUrl||'');
+  let key=String(this.config.apiKey||'').trim();
+  let decisionsBase='https://generativelanguage.googleapis.com/v1beta';
+  if(this.isGeminiBase(primaryBase)){
+    decisionsBase=primaryBase||'https://generativelanguage.googleapis.com/v1beta';
+  }else if(this.isGeminiBase(fallbackBase)&&String(this.config.fallbackApiKey||'').trim()){
+    decisionsBase=fallbackBase;
+    key=String(this.config.fallbackApiKey||'').trim();
+  }
+  if(!key)throw new Error('Gemini API key required for Gemini Decision 2 (set Google AI Studio API key in settings).');
+  const cleanBase=String(decisionsBase).replace(/\/$/,'');
+  const url=/\/v1beta$/i.test(cleanBase)?(cleanBase+'/decisions'):(cleanBase+'/v1beta/decisions');
+  const body=Object.assign({},payload||{},{model:'gemini-decision-2'});
+  if(body.input==null||(typeof body.input==='string'&&!body.input.trim())||(Array.isArray(body.input)&&!body.input.length)){
+    throw new Error('Decision 2 input cannot be empty.');
+  }
+  if(!body.questions||typeof body.questions!=='object'||!Object.keys(body.questions).length){
+    throw new Error('Decision 2 questions map cannot be empty.');
+  }
+  console.groupCollapsed('[API] Gemini Decision 2 →');
+  console.log('url',url,'questions',Object.keys(body.questions));
+  console.groupEnd();
+  let res;
+  try{
+    res=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify(body),
+      signal
+    });
+  }catch(e){
+    if(e&&(e.name==='AbortError'||(signal&&signal.aborted))){
+      const err=new Error('Aborted');err.name='AbortError';throw err;
+    }
+    throw new Error('Network failed calling Gemini Decision 2 ('+(e.message||e)+').');
+  }
+  const raw=await res.text();
+  if(!res.ok){
+    let detail=raw.slice(0,400);
+    try{const j=JSON.parse(raw);detail=(j.error&&j.error.message)||detail}catch(e){}
+    throw new Error(`Gemini Decision 2 error (${res.status}): ${detail}`);
+  }
+  try{return JSON.parse(raw)}catch(e){throw new Error('Invalid JSON from Gemini Decision 2: '+raw.slice(0,200))}
+}
+async runDecision2Helper(question,context='',{model,signal}={}){
+  const qText=String(question||'').trim();
+  if(!qText)return{ok:false,error:'Empty decision question'};
+  const ctxText=String(context||'').trim();
+  const userPrompt='Question to evaluate with Gemini Decision 2:\n'+qText+(ctxText?('\n\nContext / Input:\n'+ctxText.slice(0,12000)):'');
+  let reqPayload=null;
+  let helperRaw='';
+  try{
+    const resp=await this.chat([
+      {role:'system',content:this.getGeminiDecision2SystemPrompt()},
+      {role:'user',content:userPrompt}
+    ],{model:model||this.config.model,temperature:0.1,maxTokens:2048,signal});
+    helperRaw=String((resp&&resp.choices&&resp.choices[0]&&resp.choices[0].message&&resp.choices[0].message.content)||'').trim();
+    const cleaned=helperRaw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+    const braceIdx=cleaned.indexOf('{');
+    if(braceIdx>=0){
+      const bal=typeof extractBalancedJson==='function'?extractBalancedJson(cleaned,braceIdx):null;
+      const jsonStr=(bal&&bal.ok)?bal.json:cleaned.slice(braceIdx);
+      reqPayload=JSON.parse(jsonStr);
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')throw e;
+    console.warn('[Decision2 Helper] JSON parse fallback:',e);
+  }
+  if(!reqPayload||typeof reqPayload!=='object'||!reqPayload.questions||!Object.keys(reqPayload.questions).length){
+    reqPayload={
+      model:'gemini-decision-2',
+      input:ctxText?('Context:\n'+ctxText+'\n\nQuestion: '+qText):('Evaluate the following question: '+qText),
+      questions:{
+        decision:{
+          type:'noul',
+          instructions:qText
+        }
+      }
+    };
+  }
+  reqPayload.model='gemini-decision-2';
+  if(reqPayload.input==null||(typeof reqPayload.input==='string'&&!reqPayload.input.trim())){
+    reqPayload.input=ctxText||qText;
+  }
+  const apiResp=await this.callGeminiDecision2(reqPayload,{signal});
+  const answers=(apiResp&&apiResp.answers)||{};
+  const summaryParts=[];
+  for(const [k,a] of Object.entries(answers)){
+    if(!a)continue;
+    if(a.type==='noul')summaryParts.push(`${k}: yes=${Number(a.noul).toFixed(4)} (no=${(1-Number(a.noul)).toFixed(4)}, conf=${Number(a.confidence).toFixed(4)})`);
+    else if(a.type==='choice')summaryParts.push(`${k}: choice="${a.choice}" (conf=${Number(a.confidence).toFixed(4)})`);
+    else if(a.type==='score')summaryParts.push(`${k}: score=${Number(a.score).toFixed(4)} (conf=${Number(a.confidence).toFixed(4)})`);
+    else summaryParts.push(`${k}: ${JSON.stringify(a)}`);
+  }
+  return{
+    ok:true,
+    model:'gemini-decision-2',
+    question:qText,
+    request:reqPayload,
+    response:apiResp,
+    answers,
+    usage:apiResp.usage||null,
+    summary:summaryParts.join('; ')||'Decision completed'
+  };
+}
 messagesToGemini(messages){
   const systemParts=[];
   const contents=[];
@@ -6034,6 +6248,23 @@ function extractTextToolCalls(text){
     }
   }
   out=out.replace(/Call tool\s+[A-Za-z0-9_]+\s+with\s*\{?[\s\S]*$/gi,'').trim();
+  // Also extract inline Decision("...") / Decision('...') calls from thinking or text
+  const decRe=/\bDecision\s*\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')\s*\)/g;
+  let dm;
+  const decHits=[];
+  while((dm=decRe.exec(out))){
+    const rawStr=dm[1]!=null?dm[1]:dm[2];
+    let q=rawStr;
+    try{q=JSON.parse('"'+rawStr.replace(/"/g,'\\"')+'"')}catch(e){}
+    if(q&&String(q).trim())decHits.push({full:dm[0],question:String(q).trim(),index:dm.index,end:dm.index+dm[0].length});
+  }
+  if(decHits.length){
+    for(let i=decHits.length-1;i>=0;i--){
+      const h=decHits[i];
+      calls.unshift({id:'call_dec_'+i+'_'+Math.random().toString(36).slice(2,7),type:'function',function:{name:'decision',arguments:JSON.stringify({question:h.question})}});
+      out=out.slice(0,h.index)+'[Decision: "'+h.question+'"]'+out.slice(h.end);
+    }
+  }
   return {text:out,calls};
 }
 /** Pull <think>...</think> (and variants) into thinking text; return clean user-visible text */
@@ -6435,6 +6666,7 @@ class ToolManager{constructor(vfs,ext,py){this.vfs=vfs;this.external=ext;this.py
 {type:'function',function:{name:'weatherrequest',description:'Get the current weather and a short daily forecast for the user\'s location. Sends the user\'s device coordinates to Open-Meteo. Call this when the user asks about weather, temperature, rain, or what to wear/bring outside, or when the answer clearly depends on local weather. Requires the user to have allowed location access in the browser.',parameters:{type:'object',properties:{days:{type:'number',description:'Forecast days, 1-7. Default 3.'}},required:[]}}},{type:'function',function:{name:'delete_file',description:'Delete a file from the internal filesystem (a copy is archived). Use only when the user asks to remove something.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}},{type:'function',function:{name:'write_pdf',description:'Create a real downloadable PDF in the workspace. path must end with .pdf; title optional; body is plain text with newlines.',parameters:{type:'object',properties:{path:{type:'string'},title:{type:'string'},body:{type:'string'}},required:['path','body']}}},{type:'function',function:{name:'fetch_url',description:'Fetch a full public web page or file by URL and return cleaned readable text (or image/SVG). Use AFTER web_search on promising result URLs when you need the full article, docs, or source — do not rely on snippets alone for important facts. Works via reader proxies when CORS blocks direct fetch. Prefer https; http is upgraded.',parameters:{type:'object',properties:{url:{type:'string',description:'Page or file URL'},maxChars:{type:'number',description:'Max characters of text to return (default 40000)'}},required:['url']}}},
 {type:'function',function:{name:'run_python',description:'Run Python in a sandbox. Workspace files are under /workspace (uploads/, artifacts/, models/). Helpers: ws_read(path,start,length) and ws_search(path,keyword). Prefer bounded for-range loops, simplified code, and small data. Infinite loops, huge allocations, and heavy recursion are blocked — especially in agent mode.',parameters:{type:'object',properties:{code:{type:'string',description:'Python source code to execute'}},required:['code']}}},
 {type:'function',function:{name:'self_check',description:'Record a brief self-check of correctness before finalizing an important answer. Use after tool results when stakes are high.',parameters:{type:'object',properties:{observation:{type:'string',description:'What you verified'},passed:{type:'boolean',description:'Whether the check passed'}},required:['observation']}}},
+{type:'function',function:{name:'decision',description:'Evaluate a question using Gemini Decision 2 (gemini-decision-2). A separate AI using the same model builds the optimal Gemini Decision 2 request (noul yes/no, choice, or score rubric) and returns calibrated probabilities (0 to 1) and confidence scores. Can also be invoked during thinking as Decision("your question").',parameters:{type:'object',properties:{question:{type:'string',description:'The question to evaluate, e.g. "is 2+2 4?"'},context:{type:'string',description:'Optional supporting text or context to evaluate against.'}},required:['question']}}},
 {type:'function',function:{name:'web_search',description:'Search the web, fetch full page documents for top hits, then a research subagent summarizes them against your query goal. Returns a ready-to-use summary for the user-facing answer. Prefer this over raw link lists. For a specific promising link, also call fetch_url to read the full page. Modes: web (default), wikipedia, github.',parameters:{type:'object',properties:{query:{type:'string',description:'Search goal / query (what you need answered)'},mode:{type:'string',description:'Optional: web|google|wikipedia|github'},max_pages:{type:'number',description:'Max full pages to fetch (default 4, max 6)'}},required:['query']}}},
 {type:'function',function:{name:'wikipedia_page',description:'Fetch a full Wikipedia page in structured form: title, summary/extract, table of contents sections, section texts, categories, and links. Use when you need the complete encyclopedia article rather than search snippets.',parameters:{type:'object',properties:{title:{type:'string',description:'Article title or slug (spaces or underscores)'},lang:{type:'string',description:'Wikipedia language code, default en'},sections:{type:'boolean',description:'Include section bodies (default true)'},max_chars:{type:'number',description:'Max characters of section text to return (default 24000)'}},required:['title']}}},
 {type:'function',function:{name:'github_repo',description:'Inspect a public (or token-authorized) GitHub repository. Actions: info (metadata), tree (recursive full file list), file (read a file path), readme, releases, issues, tags, commits, contents (list one directory). Use tree first, then file for specific paths.',parameters:{type:'object',properties:{owner:{type:'string'},repo:{type:'string'},action:{type:'string',description:'info|tree|file|readme|releases|issues|tags|commits|contents'},path:{type:'string',description:'For action=file or contents: path inside the repo'},ref:{type:'string',description:'Branch, tag, or commit SHA (default: default branch)'},limit:{type:'number',description:'Max items for lists (default 30, max 100)'},query:{type:'string',description:'Optional filter for issues/search within repo'}},required:['owner','repo','action']}}},
@@ -6568,6 +6800,7 @@ case'weatherrequest':return await this.weatherRequest(args||{});
 case'remember':return await this.rememberAcrossChats(args);
 case'run_python':return await this.python.run(args.code);
 case'self_check':return{recorded:true,observation:args.observation,passed:!!args.passed};
+case'decision':{const prov=window.__app&&window.__app.provider;if(!prov||!prov.runDecision2Helper)return{ok:false,error:'Provider not ready'};return await prov.runDecision2Helper(args.question||args.query||'',args.context||args.input||'');}
 case'web_search':return await this.webSearch(args.query||'', args||{});
 case'wikipedia_page':return await this.wikipediaPage(args||{});
 case'github_repo':return await this.githubRepo(args||{});
@@ -9175,7 +9408,7 @@ try{
 }catch(e){}
 if(!bits.length)return '';return '\n\nSHARED MEMORY (files, chats, agent thinking — keep these facts across chat and agent mode):\n'+bits.join('\n\n').slice(0,10000)}catch{return ''}}
 getSystemPrompt(deepThink=false){const personality=this.storage.get('personality','')||'';const pluginsOn=this.storage.get('pluginsGlobal',true)!==false;const pluginInj=pluginsOn?this.plugins.getSystemInjection():'';
-const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n';
+const monacoPlug='\nINTEGRATED PLUGIN — Monaco Inspector: After YOU write or edit JS/TS/HTML/CSS/Python with write_file, you may call check_code. Do not run check_code on files the user only shared for reading/explanation.\nWhen generate_image succeeds, include the markdown image ![](generated/...) in the visible answer so the user sees the picture.\nFILES — READ vs WRITE (critical):\n- Only treat files as attached if THIS user message lists them (or [[path]] / tool results in this turn). Do NOT invent attachments from older chats.\n- If the user ATTACHED a file or asks what is IN a file / to explain / summarize / review it: READ and EXPLAIN the contents. Use the file text already in the message when present. Otherwise call read_file (or ws_read). Do NOT call write_file, check_code, or run_python just to "inspect" an attached file.\n- Never create a new file when the user only asked what is inside an existing one.\n- EDITING EXISTING WORK: If you already created a file in this chat/session (or list_files / RECENT WORKSPACE FILES shows it), call read_file on that exact path BEFORE changing it. Reuse and update the existing content — do NOT rewrite the whole file from scratch unless the user asks for a full rewrite.\n- After write_file, the path is real. To continue on the same file: read_file that path, then write_file with the improved full content.\n- write_file is available at every intensity ONLY when the user clearly asks to create, save, edit, or generate a file. After write_file, give a short final summary with the path.\n- check_code is only for code YOU just wrote or edited — not for user-shared files they only want explained.\nTHINKING (required — this product is Think Deeper):\n- Before EVERY final answer, write a private reasoning block using exactly these tags:\n<think>\nYour full step-by-step reasoning here: what the user asked, options, risks, calculations, what tools you need, and why.\n</think>\n- Put the user-visible answer AFTER the closing </think> tag.\n- Never skip the <think> block. Never leave it empty. Never put the final answer only inside <think>.\n- The UI shows <think> as thinking; users do not see the tags in the final reply.\n- Prefer concrete reasoning over filler. When Python runs, pause other steps until it finishes, then continue.\n- DECISION 2 TOOL (Gemini Decision 2):\n  - You have a decision tool powered by Google\'s gemini-decision-2 Decisions API.\n  - Inside your thinking (<think>...</think>) or as a standard decision tool call, you can invoke it like:\n    Decision("is 2+2 4?")\n    or call the decision tool with {"question": "is 2+2 4?", "context": "..."}.\n  - When invoked, a separate AI using the same model immediately constructs the exact Gemini Decision 2 request (noul yes/no, choice multi-option, or score rubric) and executes it against gemini-decision-2, returning calibrated probabilities (0 to 1) and confidence scores.\n  - Use Decision("...") whenever you want a fast calibrated check, verification, classification, or rubric score during reasoning.\n';
 const deep=deepThink?`
 DEEP THINK MODE IS ON.
 - Keep working until the problem is FULLY solved and verified.
@@ -9265,7 +9498,7 @@ _compactHistory(msgs){
     return m;
   });
 }
-async run(userMessage,history,attachments,onEvent,{deepThink=false}={}){this.running=true;this._toolCallsThisRun=0;this._emittedThink=false;this.abortController=new AbortController();const signal=this.abortController.signal;const maxIter=Math.max(8,Number(this.settings&&this.settings.maxIterations)||24);const maxTools=Math.max(20,Number(this.settings&&this.settings.maxTools)||48);const start=Date.now();const maxMs=Math.max(60000,Number(this.settings&&this.settings.maxTime)||300)*1000;
+async run(userMessage,history,attachments,onEvent,{deepThink=false}={}){this.running=true;this._toolCallsThisRun=0;this._emittedThink=false;this._executedDecisions=new Set();this.abortController=new AbortController();const signal=this.abortController.signal;const maxIter=Math.max(8,Number(this.settings&&this.settings.maxIterations)||24);const maxTools=Math.max(20,Number(this.settings&&this.settings.maxTools)||48);const start=Date.now();const maxMs=Math.max(60000,Number(this.settings&&this.settings.maxTime)||300)*1000;
 if(attachments?.length){for(const a of attachments){
   try{
     const isImg=a&&(a.isImage||(a.type&&String(a.type).startsWith('image/'))||a.dataUrl);
@@ -9387,6 +9620,20 @@ try{
     msg.content=harvested.text;
     msg.tool_calls=(msg.tool_calls||[]).concat(harvested.calls);
   }else if(msg.content)msg.content=harvested.text;
+}catch(e){}
+// Also harvest inline Decision("...") from reasoning_content if no tool calls were emitted yet
+try{
+  if((!msg.tool_calls||!msg.tool_calls.length)&&msg.reasoning_content){
+    const rh=extractTextToolCalls(String(msg.reasoning_content||''));
+    const decCalls=(rh.calls||[]).filter(c=>c&&c.function&&c.function.name==='decision');
+    if(decCalls.length){
+      this._executedDecisions=this._executedDecisions||new Set();
+      const fresh=decCalls.filter(c=>{
+        try{const q=String(JSON.parse(c.function.arguments||'{}').question||'').trim();if(!q||this._executedDecisions.has(q))return false;this._executedDecisions.add(q);return true}catch(e){return false}
+      });
+      if(fresh.length)msg.tool_calls=(msg.tool_calls||[]).concat(fresh);
+    }
+  }
 }catch(e){}
 // Normalize tool_calls from various provider shapes
 let toolCallsList=msg.tool_calls;
@@ -9514,6 +9761,14 @@ if(hasTools){
     try{
       if(name==='write_file'){
         result=await this._streamWriteFile(args,actId,onEvent);
+      } else if(name==='decision'){
+        const q=String(args.question||args.query||'').trim();
+        const ctx=String(args.context||args.input||'').trim();
+        this._executedDecisions=this._executedDecisions||new Set();
+        if(q)this._executedDecisions.add(q);
+        onEvent({type:'status',text:'Running Gemini Decision 2…'});
+        onEvent({type:'activity-update',id:actId,status:'running',detail:'Second AI building Decision 2 request…'});
+        result=await this.provider.runDecision2Helper(q,ctx,{model:this._pickModel(deepThink),signal});
       } else if(name==='run_python'){
         let code=String(args.code||args.source||args.script||'');
         // Go temporarily idle in the UI while Python runs (same response, paused thinking)
@@ -10197,7 +10452,7 @@ async _streamWriteFile(args,actId,onEvent){
 }
 
 _agentFor(name){
-  if(name==='check_code'||name==='self_check')return 'Agent 2';
+  if(name==='check_code'||name==='self_check'||name==='decision')return 'Agent 2';
   if(name==='read_file'||name==='list_files')return 'Agent 3';
   if(name==='web_search'||name==='image_search'||name==='wikipedia_page'||name==='github_repo')return 'Agent 3';
   if(name==='generate_image'||name==='write_file'||name==='run_python')return 'Agent 1';
@@ -10217,6 +10472,7 @@ _activityTitle(name,args,done=false){
   else if(name==='image_search')label=done?'Searched images':'Searching images';
   else if(name==='check_code')label=done?'Checked code':'Checking code';
   else if(name==='self_check')label=done?'Self-checked':'Self-check';
+  else if(name==='decision')label=done?'Decided (Decision 2)':'Decision 2';
   else if(name==='ask_user')label=done?'Asked you':'Asking you';
   else if(name==='generate_image')label=done?'Generated image':'Generating image';
   else if(name==='show_chart')label=done?'Rendered chart':'Building chart';
@@ -10234,10 +10490,10 @@ _activityIcon(name){
   if(name==='run_python')return SVG.code||'';
   if(name==='remember')return SVG.bulb||SVG.search||'';
   if(name==='web_search'||name==='image_search'||name==='wikipedia_page'||name==='github_repo')return SVG.search||'';
-  if(name==='check_code'||name==='self_check')return SVG.check||'';
+  if(name==='check_code'||name==='self_check'||name==='decision')return SVG.check||'';
   return SVG.code||'';
 }
-_detailForArgs(name,args){if(name==='remember')return (args&&args.query)||'';if(name==='run_python')return args.code||'';if(name==='write_file')return args.content||'';if(name==='self_check')return args.observation||'';return JSON.stringify(args,null,2)}
+_detailForArgs(name,args){if(name==='remember')return (args&&args.query)||'';if(name==='run_python')return args.code||'';if(name==='write_file')return args.content||'';if(name==='self_check')return args.observation||'';if(name==='decision')return (args&&args.question)||'';return JSON.stringify(args,null,2)}
 _summarizeResult(name,result){if(result?.error)return{detail:'Error: '+result.error,full:result.error};
 if(name==='run_python'){const parts=[];if(result.stdout)parts.push('stdout:\n'+result.stdout);if(result.stderr)parts.push('stderr:\n'+result.stderr);if(result.result!=null)parts.push('→ '+result.result);if(result.markdown)parts.push('PLOTS (embed in final answer):\n'+result.markdown);if(result.paths&&result.paths.length)parts.push('Plot files: '+result.paths.join(', '));const full=parts.join('\n\n')||(result.ok?'(no output)':'Failed');return{detail:full.slice(0,400)+(full.length>400?'…':''),full}}
 if(name==='write_file'){if(result&&(result.error||result.ok===false))return{detail:'Write failed: '+(result.error||result.message||''),full:JSON.stringify(result)};const added=result.added||0,removed=result.removed||0;const p=result.path||'file';return{detail:(result.isNew?'Created ':'Saved ')+p+' ('+(result.lines||0)+' lines) — exists',delta:{added,removed},full:'Path: '+p+'\nLines: '+(result.lines||0)+'\n+'+added+' / -'+removed+'\nFile EXISTS. Link: [[file:'+p+']]'}}
@@ -10250,6 +10506,7 @@ if(name==='delete_file')return{detail:'Deleted (archived)',delta:{added:0,remove
 if(name==='list_files'){const n=Array.isArray(result)?result.length:0;return{detail:`${n} entries`,full:JSON.stringify(result,null,2)}}
 if(name==='read_file'){const len=typeof result==='string'?result.length:0;return{detail:`${len} chars`,full:typeof result==='string'?result:JSON.stringify(result)}}
 if(name==='self_check')return{detail:result.passed?'Passed':'Needs work — '+(result.observation||''),full:result.observation};
+if(name==='decision'){const sum=result.summary||(result.ok?'Decided':'Failed');const full='QUESTION: '+(result.question||'')+'\n\nSUMMARY: '+sum+'\n\nDECISION 2 REQUEST:\n'+JSON.stringify(result.request||{},null,2)+'\n\nDECISION 2 RESPONSE:\n'+JSON.stringify(result.response||{},null,2);return{detail:sum.slice(0,220),full}}
 if(name==='web_search'){const n=(result.results||[]).length;const ov=result.overview?' · overview':'';const wk=result.wikipedia_structured?' · wiki page':'';return{detail:result.ok?`${n} results for "${result.query}"${ov}${wk}`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
 if(name==='wikipedia_page'){const n=((result.sections||[]).length);return{detail:result.ok?`Wikipedia: ${result.title||''} (${n} sections)`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
 if(name==='github_repo'){return{detail:result.ok?`GitHub ${result.action||''}: ${args&&args.owner}/${args&&args.repo}`:(result.error||'Failed'),full:JSON.stringify(result,null,2)}};
